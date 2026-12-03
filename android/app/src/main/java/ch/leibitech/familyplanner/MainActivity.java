@@ -1,5 +1,6 @@
 package ch.leibitech.familyplanner;
 
+import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -10,11 +11,14 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
+import android.provider.Settings;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
+import androidx.core.app.ActivityCompat;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.content.IntentCompat;
 import androidx.core.content.pm.PackageInfoCompat;
@@ -38,6 +42,8 @@ public class MainActivity extends BridgeActivity {
     // Von einer anderen App geteilte Datei, bis die App sie abholt (FPAndroid.takeShared)
     private volatile String shared = null;
 
+    private static final int ASK_NOTIFY = 7301;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -46,6 +52,9 @@ public class MainActivity extends BridgeActivity {
         // Speichern und Teilen für die App (window.FPAndroid). Danach neu laden,
         // damit die erste Seite die Verbindung sicher schon hat.
         web.addJavascriptInterface(new FpAndroid(), "FPAndroid");
+        // Push-Nachrichten (APK 1.7): Kanal anlegen, Push-Adresse holen
+        Push.ensureChannel(this);
+        Push.refreshToken(this);
         String[] w = widgetOpen(getIntent());
         if (w != null) web.loadUrl(w[0]);
         else if (!receiveShare(getIntent())) web.loadUrl(HOME);
@@ -170,6 +179,35 @@ public class MainActivity extends BridgeActivity {
         return true;
     }
 
+    /**
+     * Darf die App Meldungen zeigen? «granted», «ask» (fragen möglich), «denied» (nur noch über die
+     * Android-Einstellungen) oder «unavailable» (diese APK hat kein Firebase).
+     */
+    private String notifyState() {
+        if (!Push.available(this)) return "unavailable";
+        if (NotificationManagerCompat.from(this).areNotificationsEnabled()) return "granted";
+        if (Build.VERSION.SDK_INT < 33) return "denied";
+        boolean asked = Push.prefs(this).getBoolean("asked", false);
+        if (asked && !ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.POST_NOTIFICATIONS)) return "denied";
+        return "ask";
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == ASK_NOTIFY) {
+            Push.refreshToken(this);
+            getBridge().getWebView().evaluateJavascript("window.fpPushChanged&&window.fpPushChanged()", null);
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // z.B. zurück aus den Android-Einstellungen: App neu nachsehen lassen
+        getBridge().getWebView().evaluateJavascript("window.fpPushChanged&&window.fpPushChanged()", null);
+    }
+
     /** Adresse der angezeigten Seite (darf nur auf dem Haupt-Thread gelesen werden). */
     private String currentUrl() {
         FutureTask<String> task = new FutureTask<>(() -> getBridge().getWebView().getUrl());
@@ -248,6 +286,39 @@ public class MainActivity extends BridgeActivity {
             } catch (Exception e) {
                 return "";
             }
+        }
+
+        /** Push-Adresse dieses Handys (APK 1.7) oder leer, solange es keine gibt. */
+        @JavascriptInterface
+        public String pushToken() {
+            String url = currentUrl();
+            if (url == null || !url.startsWith(HOME)) return "";
+            return Push.token(getApplicationContext());
+        }
+
+        /** Dürfen Meldungen erscheinen? granted / ask / denied / unavailable */
+        @JavascriptInterface
+        public String pushPermission() {
+            return notifyState();
+        }
+
+        /** Um Erlaubnis fragen bzw. die Android-Einstellungen für Meldungen öffnen. */
+        @JavascriptInterface
+        public void pushRequest() {
+            onApp(() -> {
+                String st = notifyState();
+                if ("ask".equals(st)) {
+                    Push.prefs(MainActivity.this).edit().putBoolean("asked", true).apply();
+                    ActivityCompat.requestPermissions(MainActivity.this, new String[] { Manifest.permission.POST_NOTIFICATIONS }, ASK_NOTIFY);
+                } else if ("denied".equals(st)) {
+                    Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                    try {
+                        startActivity(i);
+                    } catch (ActivityNotFoundException e) {
+                        toast("Bitte in den Android-Einstellungen bei myFam. die Benachrichtigungen erlauben.");
+                    }
+                }
+            });
         }
 
         /**

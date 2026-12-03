@@ -67,6 +67,8 @@ function niceError(status: number, body: any): string {
   if (/Code ungültig|Code oder Name falsch/.test(msg)) return 'Code oder Name falsch.';
   if (/owner_id/i.test(msg))
     return 'Die Datenbank ist noch nicht auf dem neusten Stand: bitte «update-0.10.sql» in Supabase ausführen (private ToDos).';
+  if (/push_/.test(msg) && /schema cache|Could not find the function/i.test(msg))
+    return 'Die Datenbank ist noch nicht auf dem neusten Stand: bitte «update-0.38.sql» in Supabase ausführen (Meldungen).';
   if (/schema cache|Could not find the function/i.test(msg))
     return 'Die Datenbank ist noch nicht auf dem neusten Stand: bitte «update-0.8.sql» in Supabase ausführen.';
   if (/function was not found|not_found/i.test(msg + code) && status === 404)
@@ -165,6 +167,16 @@ export async function changePassword(current: string, next: string): Promise<voi
 }
 
 export async function signOut(): Promise<void> {
+  // Dieses Handy soll keine Meldungen mehr für dieses Konto bekommen
+  const reg = await getMeta<string>('pushRegistered');
+  if (reg) {
+    try {
+      await pushUnregister(reg.split('|')[0]);
+    } catch {
+      /* offline – egal */
+    }
+    await setMeta('pushRegistered', undefined);
+  }
   try {
     await call('/auth/v1/logout', { method: 'POST' });
   } catch {
@@ -193,6 +205,24 @@ export const assignPerson = (h: string, user: string, personId: string) =>
 export const removeMember = (h: string, user: string) => rpc('remove_member', { p_household: h, p_user: user });
 export const getInviteCode = (h: string): Promise<string> => rpc('get_invite_code', { p_household: h });
 export const newInviteCode = (h: string): Promise<string> => rpc('new_invite_code', { p_household: h });
+
+// ---------- Push-Nachrichten (v0.38, E60) ----------
+export interface PushSettings {
+  todos?: boolean; // Neues ToDo für mich (fehlt = ein)
+}
+export const pushRegister = (h: string, token: string) => rpc('push_register', { p_household: h, p_token: token });
+export const pushUnregister = (token: string) => rpc('push_unregister', { p_token: token });
+export const pushGetSettings = (): Promise<PushSettings> => rpc('push_get_settings', {}).then((r) => r ?? {});
+export const pushSetSettings = (s: PushSettings): Promise<PushSettings> => rpc('push_set_settings', { p_settings: s });
+export async function pushTest(): Promise<{ devices: number; sent: number }> {
+  try {
+    return await call('/functions/v1/push', { method: 'POST', body: JSON.stringify({ action: 'test' }) });
+  } catch (e) {
+    if (e instanceof CloudError && /rezept-import|function was not found|Fehler 404/i.test(e.message))
+      throw new CloudError('Die Funktion «push» ist in Supabase noch nicht eingerichtet (Anleitung AM).');
+    throw e;
+  }
+}
 
 export async function createHousehold(name: string): Promise<Household> {
   return call('/rest/v1/rpc/create_household', { method: 'POST', body: JSON.stringify({ p_name: name }) });

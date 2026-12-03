@@ -9,6 +9,7 @@ const log = [];
 const storage = new Map(); // Pfad -> {type, data}
 let storageFail = false;
 const passwords = {}; // E-Mail -> Passwort
+const push = { devices: {}, settings: {}, tests: [] }; // Push-Nachbau (v0.38): Handys, Einstellungen pro Konto, Testmeldungen
 const gtasks = { writes: [] }; // Google-ToDos-Nachbau: gtasks[uid] = { state, lists, tasks }
 const gcal = { accounts: {}, googleList: [], events: {}, personOf: {}, errors: [], connectUrl: '', writes: [], repeats: {}, seq: 0 }; // Kalender-Nachbau
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
@@ -68,6 +69,24 @@ http.createServer(async (req, res) => {
   if (p === '/__control/gcal-dump') return send(res, 200, gcal);
   if (p === '/__control/gtasks') { for (const k of Object.keys(gtasks)) delete gtasks[k]; Object.assign(gtasks, { writes: [] }, body); return send(res, 200, {}); }
   if (p === '/__control/gtasks-dump') return send(res, 200, gtasks);
+  if (p === '/__control/push') return send(res, 200, push);
+  if (p === '/__control/push-reset') { push.devices = {}; push.settings = {}; push.tests = []; return send(res, 200, {}); }
+
+  // Nachbau Push (update-0.38.sql und Funktion «push»)
+  if (p === '/rest/v1/rpc/push_register') {
+    if (!uid || !members[uid] || body.p_household !== 'hh1') return send(res, 400, { message: 'Kein Mitglied' });
+    push.devices[body.p_token] = { user_id: uid, household_id: body.p_household };
+    return send(res, 200, null);
+  }
+  if (p === '/rest/v1/rpc/push_unregister') { if (push.devices[body.p_token]?.user_id === uid) delete push.devices[body.p_token]; return send(res, 200, null); }
+  if (p === '/rest/v1/rpc/push_get_settings') return send(res, 200, push.settings[uid] ?? {});
+  if (p === '/rest/v1/rpc/push_set_settings') { push.settings[uid] = { ...(push.settings[uid] ?? {}), ...body.p_settings }; return send(res, 200, push.settings[uid]); }
+  if (p === '/functions/v1/push' && req.method === 'POST') {
+    if (!uid) return send(res, 401, { error: 'Bitte zuerst anmelden.' });
+    const devices = Object.entries(push.devices).filter(([, d]) => d.user_id === uid).map(([t]) => t);
+    push.tests.push({ uid, devices });
+    return send(res, 200, { devices: devices.length, sent: devices.length });
+  }
 
   // Nachbau der Funktion «google-kalender» (v0.14)
   if (p === '/functions/v1/google-kalender' && req.method === 'POST') {

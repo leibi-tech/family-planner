@@ -616,3 +616,45 @@ Damit kann Claude (claude.ai und Claude-App auf dem Handy) eure Einkaufsliste, T
 - Trennen: in Claude unter Einstellungen → Connectors → myFam. → Trennen bzw. Entfernen. Änderst du dein myFam.-Passwort, ist die Verbindung ebenfalls weg (neu verbinden).
 - **Klappt Schritt 4 nicht** (Fehlermeldung beim Hinzufügen oder Verbinden): mir die Meldung genau schicken (Bildschirmfoto). Ob Claude die Anmeldung unter dieser Adresse findet, liess sich vorher nicht ausprobieren.
 - **Update v0.37.1 (freiwillig):** Der Hinweis an Claude ist genauer: Neues erscheint auf den Handys erst beim Öffnen der App. Dafür in Supabase → Edge Functions → claude-connector → Code den Inhalt von `supabase/functions/claude-connector/index-zum-kopieren.txt` neu einfügen → Deploy. Sonst ändert sich nichts.
+
+## AM) Meldungen bei neuen ToDos (ab APK 1.7 / Version 0.38.0, einmalig einrichten)
+Teilt dir jemand ein ToDo zu (Thadea oder Claude), kommt eine Meldung aufs Handy. Dafür braucht es einmal ein Firebase-Konto (Google-Dienst für Meldungen, gratis). **Am PC geht das viel einfacher.** Reihenfolge einhalten: zuerst 1–4, dann mergen.
+
+**1. Firebase einrichten**
+1. console.firebase.google.com öffnen, mit deinem Google-Konto anmelden.
+2. **Projekt erstellen** (bzw. «Create a project») → Name `myFam` → Google Analytics **aus** → **Projekt erstellen**.
+3. In der Projektübersicht das **Android-Symbol** antippen («App hinzufügen»).
+4. Android-Paketname genau: `ch.leibitech.familyplanner` · App-Spitzname: `myFam.` → **App registrieren**.
+5. **google-services.json herunterladen** (Datei 1). Die übrigen Schritte mit **Weiter** überspringen.
+6. Oben links Zahnrad → **Projekteinstellungen** → Reiter **Dienstkonten** → **Neuen privaten Schlüssel generieren** → **Schlüssel generieren** (Datei 2, Name ähnlich `myfam-…-firebase-adminsdk-….json`). **Diese Datei ist geheim:** niemandem schicken, nicht in den Chat.
+7. Reiter **Cloud Messaging**: Bei «Firebase Cloud Messaging API (V1)» muss **Aktiviert** stehen.
+
+**2. GitHub: Datei 1 hinterlegen** (damit die neue Android-App Meldungen empfangen kann)
+1. github.com → Repository family-planner → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**.
+2. Name genau: `GOOGLE_SERVICES_JSON`.
+3. Datei 1 (`google-services.json`) mit dem Editor öffnen, **alles** kopieren und bei «Secret» einfügen → **Add secret**.
+
+**3. Supabase: Datenbank ergänzen**
+1. supabase.com → Projekt → **SQL Editor** (oben rechts muss «Database» stehen).
+2. Inhalt von `supabase/update-0.38.sql` hineinkopieren → **Run** → «Success».
+
+**4. Supabase: Funktion «push» und Datei 2**
+1. Links **Edge Functions** → **Deploy a new function** → **Via Editor**.
+2. Name genau: `push`. Den ganzen Inhalt von `supabase/functions/push/index.ts` einfügen (Vorhandenes ersetzen) → **Deploy function**.
+3. Bei der Funktion → **Details** → **Verify JWT** (bzw. «Enforce JWT verification») **ausschalten** → speichern.
+4. Links **Edge Functions** → **Secrets** → **Add new secret**: Name `FCM_SERVICE_ACCOUNT`, Wert = **ganzer Inhalt von Datei 2** → **Save**.
+
+**5. Pull Request mergen** (wie immer). Nach ca. 5 Minuten erscheint auf der Startseite «Neue Android-App bereit» → installieren (über die alte drüber).
+
+**6. Ausprobieren**
+1. App öffnen → Mehr → Einstellungen → **Benachrichtigungen** → **Meldungen erlauben** → «Zulassen».
+2. **Testmeldung schicken** → nach ein paar Sekunden kommt «myFam. Testmeldung».
+3. Thadea macht 5 und 6 auf ihrem Handy genauso.
+4. Thadea ein ToDo zuteilen → bei ihr kommt «Neues ToDo von Tobias». Antippen öffnet das ToDo.
+
+**Gut zu wissen**
+- Keine Meldung bei eigenen ToDos, privaten, Ämtli und wenn sich nur der Text ändert. Kommt eine Person neu zu einem ToDo dazu, bekommt nur sie eine Meldung.
+- Jede Person kann «Neues ToDo für mich» unter Benachrichtigungen ausschalten (gilt für ihr Konto).
+- Wer sich in der App abmeldet, bekommt auf diesem Handy keine Meldungen mehr.
+- Erfasst jemand ein ToDo ohne Internet, kommt die Meldung, sobald das Handy wieder online ist und abgleicht.
+- **Klappt es nicht:** Bildschirmfoto von der Seite Benachrichtigungen (mit der Meldung nach «Testmeldung schicken») an mich.

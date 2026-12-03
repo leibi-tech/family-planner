@@ -12,6 +12,12 @@ export interface NewsItem {
 
 export const NEWS: NewsItem[] = [
   {
+    version: '0.38.0',
+    date: '03.12.2026',
+    title: 'Meldungen bei neuen ToDos',
+    text: 'Teilt dir jemand ein ToDo zu (auch Claude), kommt eine Meldung aufs Handy. Antippen öffnet das ToDo. Einschalten unter Einstellungen → Benachrichtigungen. Braucht die Android-App 1.7.',
+  },
+  {
     version: '0.37.1',
     date: '27.11.2026',
     title: 'myFam. mit Claude',

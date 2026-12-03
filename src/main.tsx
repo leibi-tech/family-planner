@@ -4,6 +4,7 @@ import './styles.css';
 import { startSync } from './sync';
 import { applyTheme } from './prefs';
 import { startDocUploads } from './docs';
+import { startPush } from './push';
 
 // Aussehen (hell/dunkel) sofort setzen, bevor die App erscheint
 applyTheme();
@@ -11,6 +12,7 @@ applyTheme();
 createRoot(document.getElementById('root')!).render(<App />);
 startSync();
 startDocUploads();
+startPush();
 
 // Offline-Fähigkeit: Service Worker registrieren (nur auf https / installierter App).
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
