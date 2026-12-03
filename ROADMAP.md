@@ -1,6 +1,6 @@
 # ROADMAP – Family-Planner
 
-Stand: 27.11.2026 · Version 0.37.1 · APK 1.6 · Name «myFam.»
+Stand: 03.12.2026 · Version 0.37.1 · APK 1.6 · Name «myFam.»
 
 ## Aktueller Stand
 - ✅ **Schritt 1 – Grundgerüst + Familie**: App ist installierbar und läuft offline. Seite «Familie»: Personen mit Portionenfaktor erfassen, ändern und löschen. Startwerte: Tobias 1.0, Frau 0.8, Kind 1 0.4, Kind 2 0.4 (ab v0.29.0 ersetzt durch Willkommensfenster, E51).
@@ -117,8 +117,17 @@ Neue Richtung: **Notizen/Listen und eine Startseite (Dashboard)**. Die Startseit
 - [x] Export-Knopf: Sicherungsdatei aller Daten erstellen und wieder einlesen (v0.31.0, E53)
 - [x] Nachkauf: Wird nach dem Einkauf im Plan mehr gebraucht, erscheint nur die zusätzliche Menge als offener Artikel («+ 200 g, Nachkauf · 200 g schon gekauft») (v0.7.1)
 
+## Push-Nachrichten – Plan (beschlossen 03.12.2026, E60)
+Nur in der APK (Tobias und Thadea nutzen beide die APK). Braucht Firebase (Google-Dienst für Push, Tobias legt das Konto an), APK 1.7, Datenbank-Update und Supabase-Funktion(en).
+- **P1 – Push einrichten + ToDos:** Meldung, wenn mir jemand anderes (Person oder Claude) ein ToDo zuteilt. Nicht bei eigenen ToDos. Einstellungen → Benachrichtigungen (Schalter pro Art).
+- **P2 – Neue Termine:** Meldung, wenn ein Termin erstellt wird, in den ich einbezogen bin (in myFam. oder über Claude erstellt; direkt in Google erstellte merkt myFam. nicht sofort).
+- **P3 – Erinnerungen:** am Vorabend eine Sammelmeldung «Morgen: …» (Zeit pro Person einstellbar, Standard 19:00) und 1 h vor Terminen mit Uhrzeit (ganztägige nur am Vorabend). Server-Dienst schaut alle ~15 Min. die Google-Kalender an.
+- **Wer bekommt was:** die betroffenen Personen. Termine nur für Kinder (kein Elternteil gewählt) → wer den Termin erstellt hat.
+- **Doppelte Meldungen mit Google:** jede Person entscheidet selbst (myFam.-Erinnerungen in den Einstellungen aus- oder Google-Erinnerungen abstellen).
+- Nach P1 auf beiden Handys testen, dann P2, dann P3. Später evtl. damit die Widgets aktualisieren (siehe «Widgets aktualisieren sich selbst»).
+
 ## Ideen ToDo für später (nicht beschlossen)
-Ämtli pausieren (Ferien), Erinnerungen/Push-Benachrichtigungen, Punkte/Sackgeld-Zähler, «Einkaufen» als ToDo mit Link zur Einkaufsliste.
+Ämtli pausieren (Ferien), Punkte/Sackgeld-Zähler, «Einkaufen» als ToDo mit Link zur Einkaufsliste.
 
 ## Kalender – Konzept (Stand 26.10.2026, beschlossen, Umsetzung in K1–K5)
 **Vorgabe Tobias:** Kalender nur, wenn er **mit Google (Gmail) verbunden und in der App änderbar** ist, später evtl. auch Microsoft 365 (eigenes Geschäft). Nur lesend einblenden (iCal-Link) ist **gestrichen**, weil man sich nicht auf die Termine verlassen könnte.
@@ -146,6 +155,7 @@ Neue Ideen von unterwegs kommen zuerst in `IDEEN.md` (Eingang) und werden in der
 Erst alle Grundfunktionen bauen, Detail-Anpassungen sammeln wir und machen sie am Schluss (Schritt 7).
 
 ## Sitzungsprotokoll
+- **03.12.2026**: Frage Tobias: Push-Nachrichten? Plan besprochen (E60): ToDo zugeteilt, neuer Termin mit mir, Erinnerung Vorabend (Zeit selbst einstellbar, Standard 19:00) und 1 h vorher. Kinder-Termine ohne Eltern → Ersteller. Doppelte Meldungen regelt jede Person selbst. Beide nutzen die APK. Reihenfolge P1–P3. Noch nicht gebaut.
 - **27.11.2026**: Connector läuft bei Tobias (Claude als Google-Assistent). Frage: warum erst beim Öffnen aktuell? Antwort: Handy hat eigene Kopie, holt nur bei offener App. Selbst aktualisierende Widgets machbar, Entscheid Tobias: später. v0.37.1: Neuigkeit «myFam. mit Claude», Text an Claude korrigiert.
 - **24.11.2026**: Frage Tobias: Claude-Connector für die App? Antwort: ja, als MCP-Server in Supabase. Entscheid Tobias: 2a+b (Einkauf, ToDos, Kalender), lesen + erfassen/ändern, nicht löschen. v0.37.0: Funktion `supabase/functions/claude-connector/index.ts` (eigene OAuth-Anmeldung, 10 Werkzeuge, nutzt `src/shopping.ts`/`model.ts`, gebündelt nach `index-zum-kopieren.txt` durch `scripts/build.mjs`), Anmeldeseite `public/claude.html`, Tabelle `claude_connections` (`update-0.37.sql`). Neue Tests `tests/claude-connector.mjs` (ganzer Ablauf mit gefälschtem Supabase), `tests/claude-page.mjs`. Supabase-Doku zum eigenen OAuth-Server war aus der Cloud gesperrt, darum eigene Lösung.
 - **16.11.2026 (2)**: Wunsch Tobias: ToDo-Widget. Antworten 1c (meine + ohne Zuteilung), 3a (wie Startseite). Frage, warum Abhaken nicht wie bei Google geht: Widget kommt ohne offene App nicht an Anmeldung/Daten; eigener Abgleich im Android-Teil wäre nötig. Entscheid Tobias: vorerst nur anzeigen. v0.36.0 / APK 1.6: `todoWidgetData`/`pushTodoWidget` in `src/widget.ts`, `onGoogleTasksChange`, `?todo=` / `window.fpOpenTodo`, `TodoWidget.java` + `TodoWidgetService.java`, `MainActivity.widgetOpen`. Neuer Test `tests/widget-todos.mjs`.
