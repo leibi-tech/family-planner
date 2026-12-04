@@ -12,6 +12,12 @@ export interface NewsItem {
 
 export const NEWS: NewsItem[] = [
   {
+    version: '0.39.0',
+    date: '04.12.2026',
+    title: 'Meldungen bei neuen Terminen',
+    text: 'Erstellt jemand anderes einen Termin, der dich betrifft (in myFam. oder über Claude), kommt eine Meldung aufs Handy. Ein- und ausschalten unter Einstellungen → Benachrichtigungen.',
+  },
+  {
     version: '0.38.0',
     date: '03.12.2026',
     title: 'Meldungen bei neuen ToDos',

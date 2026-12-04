@@ -1,10 +1,12 @@
-// Supabase Edge Function «push» (v0.38, E60)
+// Supabase Edge Function «push» (v0.38, E60; Termine ab v0.39)
 // Verschickt Push-Nachrichten an die Android-App über Firebase Cloud Messaging (FCM).
 //
 // Aufrufe:
 //   {action:'todo', household, id, title, due, persons, by}
 //      – kommt von der Datenbank (update-0.38.sql), wenn jemandem ein ToDo zugeteilt wird.
 //        Kopfzeile x-fp-push muss das Kennwort aus der Tabelle push_config enthalten.
+//   {action:'event', household, persons, title, when, day, by}
+//      – kommt von der Funktion «google-kalender», wenn ein Termin erstellt wurde (v0.39). Gleiches Kennwort.
 //   {action:'test'} – kommt von der App (Einstellungen → Benachrichtigungen → «Test»),
 //        mit der Anmeldung der Person. Schickt eine Testmeldung an die eigenen Handys.
 //
@@ -169,28 +171,36 @@ async function pushSecret(): Promise<string | null> {
   return cachedSecret;
 }
 
-async function todoAssigned(req: Request, b: any) {
-  const given = req.headers.get('x-fp-push') ?? '';
-  const secret = await pushSecret();
-  if (!secret || given !== secret) throw new HttpError(403, 'Nicht erlaubt.');
+/** Empfänger: Konten dieser Personen im Haushalt (ohne Absender), die diese Art Meldung nicht ausgeschaltet haben. */
+async function recipients(b: any, kind: 'todos' | 'events'): Promise<{ users: string[]; from: string }> {
   const household = String(b.household ?? '');
   const persons: string[] = Array.isArray(b.persons) ? b.persons.map(String).filter((p: string) => p && p !== b.by) : [];
-  if (!/^[0-9a-f-]{36}$/i.test(household) || !persons.length) return { devices: 0, sent: 0 };
-
+  if (!/^[0-9a-f-]{36}$/i.test(household) || !persons.length) return { users: [], from: '' };
   const members: Array<{ user_id: string; person_id: string }> = await db(
     `members?select=user_id,person_id&household_id=eq.${household}&person_id=${inList(persons)}`,
   );
   let users = members.map((m) => m.user_id);
-  if (!users.length) return { devices: 0, sent: 0 };
+  if (!users.length) return { users: [], from: '' };
   const settings: Array<{ user_id: string; settings: any }> = await db(`push_settings?select=user_id,settings&user_id=${inList(users)}`);
-  const off = new Set(settings.filter((s) => s.settings?.todos === false).map((s) => s.user_id));
+  const off = new Set(settings.filter((s) => s.settings?.[kind] === false).map((s) => s.user_id));
   users = users.filter((u) => !off.has(u));
-
   let from = '';
-  if (b.by) {
+  if (b.by && users.length) {
     const rows = await db(`records?select=data&household_id=eq.${household}&store=eq.persons&id=eq.${encodeURIComponent(String(b.by))}`);
     from = String(rows?.[0]?.data?.name ?? '').trim();
   }
+  return { users, from };
+}
+
+async function checkSecret(req: Request) {
+  const given = req.headers.get('x-fp-push') ?? '';
+  const secret = await pushSecret();
+  if (!secret || given !== secret) throw new HttpError(403, 'Nicht erlaubt.');
+}
+
+async function todoAssigned(req: Request, b: any) {
+  await checkSecret(req);
+  const { users, from } = await recipients(b, 'todos');
   const title = String(b.title ?? '').trim() || 'ToDo';
   const due = shortDate(b.due);
   return sendTo(users, {
@@ -198,6 +208,21 @@ async function todoAssigned(req: Request, b: any) {
     body: due ? `${title} · bis ${due}` : title,
     open: 'todo',
     id: String(b.id ?? ''),
+  });
+}
+
+// ---------- Neuer Termin (v0.39, P2) ----------
+// Kommt von der Funktion «google-kalender», wenn ein Termin erstellt wurde (in der App oder über Claude).
+async function eventCreated(req: Request, b: any) {
+  await checkSecret(req);
+  const { users, from } = await recipients(b, 'events');
+  const title = String(b.title ?? '').trim() || 'Termin';
+  const when = String(b.when ?? '').trim();
+  return sendTo(users, {
+    title: from ? `Neuer Termin von ${from}` : 'Neuer Termin mit dir',
+    body: when ? `${title} · ${when}` : title,
+    open: 'kalender',
+    id: /^\d{4}-\d{2}-\d{2}$/.test(String(b.day ?? '')) ? String(b.day) : '',
   });
 }
 
@@ -225,6 +250,7 @@ export async function handler(req: Request): Promise<Response> {
   try {
     const b = await req.json().catch(() => ({}));
     if (b.action === 'todo') return json(await todoAssigned(req, b));
+    if (b.action === 'event') return json(await eventCreated(req, b));
     if (b.action === 'test') return json(await test(req));
     return json({ error: 'Unbekannte Aktion.' }, 400);
   } catch (e) {

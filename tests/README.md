@@ -23,7 +23,7 @@ Laufen in der Cloud-Umgebung, nicht auf dem PC. Aufruf im Projektordner: `bash t
 - `google-function.mjs` – (separat: `node tests/google-function.mjs`) die Supabase-Funktion `google-kalender` gegen gefälschtes Google und gefälschte Datenbank: Anmeldung, manipulierter state, Rücksprung nur zur App, fremder Haushalt, Familienkalender nur einmal, abgelaufene Verbindung, Trennen.
 
 - `push.mjs` – Push-Nachrichten (v0.38, E60): Browser/alte APK/ohne Firebase → Hinweis, Erlaubnis, Push-Adresse kommt später → `push_register`, «Neues ToDo für mich» Ein/Aus pro Konto, Testmeldung, Abmelden → abgemeldet. Nachbau in `mock-supabase.mjs` (`/__control/push`).
-- `push-function.mjs` – (separat) die Funktion `push` gegen gefälschtes Google/FCM und Datenbank: Kennwort, Empfänger ohne Absender, RS256-Anmeldung, Inhalt, abgemeldete Handys löschen, Einstellung aus, Testmeldung nur an eigene Handys.
+- `push-function.mjs` – (separat) die Funktion `push` gegen gefälschtes Google/FCM und Datenbank: Kennwort, Empfänger ohne Absender, RS256-Anmeldung, Inhalt, abgemeldete Handys löschen, Einstellung aus, Testmeldung nur an eigene Handys; v0.39 Aktion `event` (Termine, Einstellung `events`). `google-function.mjs` prüft, wen ein neuer Termin betrifft und dass ein Fehler beim Melden das Erstellen nicht stört.
 - Auslöser in der Datenbank (`update-0.38.sql`) wurde mit PostgreSQL 16 geprüft (`net.http_post` nachgebaut): nur neu zugeteilte andere Personen, nicht bei privat/erledigt/Ämtli/gelöscht/älterer Änderung.
 
 Neue Funktionen: passenden Test ergänzen und vor dem Ausliefern alles laufen lassen.

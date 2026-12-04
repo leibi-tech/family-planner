@@ -59,6 +59,14 @@ const google = {
 };
 
 const gtasks = { calls: [], mode: {}, lists: {}, items: {} }; // gefälschtes Google Tasks
+// Meldungen (v0.39): Personen im Haushalt H1, Kennwort der Funktion «push», Aufrufe an «push»
+const personRecs = [
+  { household_id: 'H1', store: 'persons', deleted: 'false', id: 'p-tobias', data: { name: 'Tobias' } },
+  { household_id: 'H1', store: 'persons', deleted: 'false', id: 'p-thadea', data: { name: 'Thadea', email: null } },
+  { household_id: 'H1', store: 'persons', deleted: 'false', id: 'p-kind1', data: { name: 'Kind 1' } },
+];
+const pushCalls = [];
+let pushFail = false;
 const R = (body, status = 200, headers = {}) => new Response(body === null ? null : JSON.stringify(body), { status, headers });
 globalThis.fetch = async (input, init = {}) => {
   const url = new URL(typeof input === 'string' ? input : input.url);
@@ -76,6 +84,8 @@ globalThis.fetch = async (input, init = {}) => {
         [...url.searchParams].every(([k, v]) => ['select', 'on_conflict'].includes(k) || String(r[k]) === v.replace(/^eq\./, '')),
       );
     if (table === 'members') return R(f(members));
+    if (table === 'records') return R(f(personRecs).map(({ id, data }) => ({ id, data })));
+    if (table === 'push_config') return R([{ url: 'https://sb.test/functions/v1/push', secret: 'pushgeheim' }]);
     if (table === 'google_accounts') {
       if (method === 'GET') return R(f(accounts));
       const b = init.body ? JSON.parse(init.body) : null;
@@ -94,6 +104,11 @@ globalThis.fetch = async (input, init = {}) => {
         return R(null, 204);
       }
     }
+  }
+  if (url.href === 'https://sb.test/functions/v1/push') {
+    if (pushFail) throw new Error('push nicht erreichbar');
+    pushCalls.push({ secret: h['x-fp-push'], ...JSON.parse(init.body) });
+    return R({ sent: 1 });
   }
   if (url.href.startsWith('https://oauth2.googleapis.com/token')) {
     const p = new URLSearchParams(init.body.toString());
@@ -260,6 +275,24 @@ await post('tok-tobias', { action: 'create', calendarId: 'familie@group', event:
 wr = google.writes.at(-1);
 ok(wr.body.start.date === '2026-12-24' && wr.body.end.date === '2026-12-27' && wr.body.recurrence[0] === 'RRULE:FREQ=YEARLY', 'ganztägig: Ende exklusiv (+1 Tag), jährlich');
 
+// Meldung «Neuer Termin» (v0.39): an die Betroffenen ohne den Ersteller, über die Funktion «push»
+const pc = (i) => JSON.stringify(pushCalls[i]?.persons);
+ok(pushCalls.length === 3 && pushCalls.every((c) => c.secret === 'pushgeheim' && c.action === 'event' && c.household === 'H1' && c.by === 'p-tobias'), 'Neue Termine lösen Meldungen aus (mit Kennwort, Absender Tobias)');
+ok(pc(0) === '["p-kind1"]' && pushCalls[0].title === 'Zahnarzt' && pushCalls[0].when === 'Di 03.11. 14:00' && pushCalls[0].day === '2026-11-03', 'Eigener Kalender «[Kind 1] Zahnarzt»: Kind 1 (ohne Tobias), Titel ohne Namen, «Di 03.11. 14:00»');
+ok(pc(1) === '["p-thadea","p-kind1"]', 'Familienkalender ohne Namen: ganze Familie ausser Tobias');
+ok(pushCalls[2].when === 'Do 24.12. ganztags', 'Ganztägig: «Do 24.12. ganztags»');
+pushCalls.length = 0;
+await post('tok-tobias', { action: 'create', calendarId: 'tobias@gmail.com', event: { title: 'Arbeit', allDay: true, startDate: '2026-11-09', endDate: '2026-11-09' } });
+await post('tok-tobias', { action: 'create', calendarId: 'familie@group', event: { title: '[Tobias] Zahnarzt', allDay: true, startDate: '2026-11-09', endDate: '2026-11-09' } });
+ok(pushCalls.length === 0, 'Nur für mich selbst: keine Meldung');
+await post('tok-tobias', { action: 'create', calendarId: 'familie@group', event: { title: '[Unbekannt] Fest', allDay: true, startDate: '2026-11-09', endDate: '2026-11-09' } });
+ok(pc(0) === '["p-tobias","p-thadea","p-kind1"]'.replace('"p-tobias",', '') && pushCalls[0].title === '[Unbekannt] Fest', 'Unbekannter Name: Titel bleibt, Familienkalender = alle');
+pushFail = true;
+r = await post('tok-tobias', { action: 'create', calendarId: 'familie@group', event: { title: 'Ausflug', allDay: true, startDate: '2026-11-10', endDate: '2026-11-10' } });
+ok(r.status === 200 && r.body.ok, 'Meldung scheitert → Termin trotzdem erstellt');
+pushFail = false;
+pushCalls.length = 0;
+
 // Einzelnen Termin ändern
 const newId = google.writes[google.writes.length - 3].body && google.events['tobias@gmail.com'].find((e) => e.summary === '[Kind 1] Zahnarzt').id;
 r = await post('tok-tobias', { action: 'update', calendarId: 'tobias@gmail.com', eventId: newId, scope: 'one', event: { title: 'Zahnarzt', allDay: true, startDate: '2026-11-04', endDate: '2026-11-04', repeat: null } });
@@ -290,6 +323,7 @@ ok((await post('tok-tobias', { action: 'delete', calendarId: 'familie@group', ev
 r = await post('tok-tobias', { action: 'create', calendarId: 'tobias@gmail.com', invite: ['Thadea@Gmail.com', 'kein-mail', 'tobias@gmail.com'], event: { title: '(Thadea) Zahnarzt', allDay: false, startDate: '2026-11-05', endDate: '2026-11-05', startTime: '10:00', endTime: '11:00' } });
 wr = google.writes.at(-1);
 ok(r.status === 200 && wr.q === '?sendUpdates=all' && JSON.stringify(wr.body.attendees) === '[{"email":"thadea@gmail.com"}]', 'Erstellen mit Einladung: nur gültige fremde Adresse, Google verschickt sie');
+ok(JSON.stringify(pushCalls.at(-1)?.persons) === '["p-thadea"]', 'Einladung «(Thadea) …» im eigenen Kalender: Meldung an Thadea');
 const invId = r.body.id;
 google.events['tobias@gmail.com'].find((x) => x.id === invId).attendees = [{ email: 'thadea@gmail.com', responseStatus: 'accepted' }, { email: 'gotte@gmx.ch', responseStatus: 'needsAction' }];
 await post('tok-tobias', { action: 'update', calendarId: 'tobias@gmail.com', eventId: invId, scope: 'one', invite: ['thadea@gmail.com'], inviteKnown: ['thadea@gmail.com'], event: { title: '(Thadea) Zahnarzt', allDay: false, startDate: '2026-11-05', endDate: '2026-11-05', startTime: '10:30', endTime: '11:30' } });

@@ -209,6 +209,7 @@ export const newInviteCode = (h: string): Promise<string> => rpc('new_invite_cod
 // ---------- Push-Nachrichten (v0.38, E60) ----------
 export interface PushSettings {
   todos?: boolean; // Neues ToDo für mich (fehlt = ein)
+  events?: boolean; // Neuer Termin mit mir (v0.39, fehlt = ein)
 }
 export const pushRegister = (h: string, token: string) => rpc('push_register', { p_household: h, p_token: token });
 export const pushUnregister = (token: string) => rpc('push_unregister', { p_token: token });
