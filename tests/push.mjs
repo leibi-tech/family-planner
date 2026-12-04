@@ -95,6 +95,9 @@ ok((await p.locator('[data-testid=push-events] .seg button.on').innerText()) ===
 await p.click('[data-testid=push-events] .seg >> text=Aus'); await p.waitForTimeout(400);
 push = await ctl('push');
 ok(push.settings.uA?.events === false && push.settings.uA?.todos === true, 'Termine Aus, ToDos bleiben Ein');
+ok((await p.locator('[data-testid=push-others] .seg button.on').innerText()) === 'Ein', '«Termine der anderen» ist zuerst Ein');
+await p.click('[data-testid=push-others] .seg >> text=Aus'); await p.waitForTimeout(400);
+ok((await ctl('push')).settings.uA?.eventsOthers === false, '«Termine der anderen» Aus gespeichert');
 
 await p.click('[data-testid=push-test]'); await p.waitForSelector('[data-testid=push-test-result]');
 ok(/Gesendet/.test(await p.locator('[data-testid=push-test-result]').innerText()), 'Testmeldung: «Gesendet»');

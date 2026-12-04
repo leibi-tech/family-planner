@@ -632,15 +632,20 @@ async function notifyNewEvent(acc: Account, calId: string, e: EventInput, invite
     }
   }
   const { ids, title } = involvedPersons(e.title, cal?.kind, me, persons, invited);
-  const targets = ids.filter((id) => id !== me);
-  if (!targets.length) return;
+  // Betrifft mich: alle Betroffenen ausser mir. Termine der anderen (Wunsch Tobias 04.12.2026):
+  // die übrigen Erwachsenen (Personen mit Konto), aber nur wenn ein Erwachsener betroffen ist (nicht bei reinen Kinder-Terminen).
+  const mine = ids.filter((id) => id !== me);
+  const adults = [...new Set(members.map((m) => m.person_id).filter((p): p is string => !!p))];
+  const others = ids.some((id) => adults.includes(id)) ? adults.filter((id) => id !== me && !ids.includes(id)) : [];
+  if (!mine.length && !others.length) return;
   const cfg = (await db('push_config?select=url,secret&id=eq.1'))?.[0];
   if (!cfg?.url || !cfg?.secret) return; // Meldungen noch nicht eingerichtet (update-0.38.sql)
-  await fetch(cfg.url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-fp-push': cfg.secret },
-    body: JSON.stringify({ action: 'event', household: acc.household_id, persons: targets, title, when: whenText(e), day: e.startDate, by: me }),
-  });
+  const nameOf = (id: string) => persons.find((p) => p.id === id)?.name ?? '';
+  const base = { action: 'event', household: acc.household_id, title, when: whenText(e), day: e.startDate, by: me };
+  const send = (body: any) =>
+    fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-fp-push': cfg.secret }, body: JSON.stringify(body) });
+  if (mine.length) await send({ ...base, persons: mine });
+  if (others.length) await send({ ...base, persons: others, mode: 'others', who: ids.map(nameOf).filter(Boolean).join(', ') });
 }
 
 /** Termin der Serie (Vorlage) holen, um die Wiederholung im Formular zu zeigen. */

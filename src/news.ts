@@ -12,6 +12,12 @@ export interface NewsItem {
 
 export const NEWS: NewsItem[] = [
   {
+    version: '0.39.1',
+    date: '04.12.2026',
+    title: 'Termine der anderen',
+    text: 'Erstellt Tobias oder Thadea einen Termin für sich, bekommt der andere auch eine Meldung (z.B. «Neuer Termin: Tobias – Hockey»). So weisst du, wer wann weg ist. Nicht bei Terminen nur für die Kinder. Ausschalten unter Einstellungen → Benachrichtigungen → «Termine der anderen».',
+  },
+  {
     version: '0.39.0',
     date: '04.12.2026',
     title: 'Meldungen bei neuen Terminen',

@@ -131,6 +131,18 @@ ok(world.fcm.length === 0, 'Termine ausgeschaltet: keine Meldung');
 r = await call(todo, { 'x-fp-push': 'geheim123' });
 ok(world.fcm.length === 1, '… ToDo-Meldungen kommen trotzdem');
 world.settings = [];
+// v0.39.1: «Termine der anderen» (Tobias hat einen eigenen Termin → Thadea erfährt es)
+world.fcm = [];
+const oth = { ...ev, persons: ['p-thadea'], mode: 'others', who: 'Tobias', title: 'Hockey', when: 'Fr 05.12. 19:00', day: '2026-12-05' };
+r = await call(oth, { 'x-fp-push': 'geheim123' });
+ok(world.fcm.length === 1 && world.fcm[0].data.title === 'Neuer Termin: Tobias' && world.fcm[0].data.body === 'Hockey · Fr 05.12. 19:00', 'Termin der anderen: «Neuer Termin: Tobias»');
+world.settings = [{ user_id: 'u-thadea', settings: { eventsOthers: false } }];
+world.fcm = [];
+await call(oth, { 'x-fp-push': 'geheim123' });
+ok(world.fcm.length === 0, '«Termine der anderen» ausgeschaltet: keine Meldung');
+await call(ev, { 'x-fp-push': 'geheim123' });
+ok(world.fcm.length === 1, '… Termine mit mir kommen trotzdem');
+world.settings = [];
 
 // 5) Person ohne Konto, fremder Haushalt
 r = await call({ ...todo, persons: ['p-kind'] }, { 'x-fp-push': 'geheim123' });

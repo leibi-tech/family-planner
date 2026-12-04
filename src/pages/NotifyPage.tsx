@@ -152,6 +152,14 @@ export function NotifyPage() {
             on={settings ? settings.events !== false : null}
             set={(v) => save({ events: v })}
           />
+          <Toggle
+            id="push-others"
+            icon="familie"
+            label="Termine der anderen"
+            hint="Wenn jemand anderes einen Termin für sich erstellt (z.B. «Tobias: Hockey»), damit du weisst, wer wann weg ist. Nicht bei Terminen nur für die Kinder."
+            on={settings ? settings.eventsOthers !== false : null}
+            set={(v) => save({ eventsOthers: v })}
+          />
           <p className="hint small-hint">Erinnerungen (Vorabend, 1 Stunde vorher) folgen in einem nächsten Schritt.</p>
           {error && <p className="warn">{error}</p>}
           <button className="btn btn-block" disabled={busy} onClick={() => void sendTest()} data-testid="push-test">
