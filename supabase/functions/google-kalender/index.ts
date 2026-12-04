@@ -548,7 +548,99 @@ async function actCreate(user: { id: string }, body: any): Promise<Response> {
   if (invite.length) ev.attendees = invite.map((email) => ({ email }));
   // sendUpdates=all: Google verschickt die Einladung per E-Mail
   const created = await gcal(acc, evPath(calId) + (invite.length ? '?sendUpdates=all' : ''), { method: 'POST', body: ev });
+  // Meldung an die Betroffenen (v0.39). Darf das Erstellen nie stören.
+  try {
+    await notifyNewEvent(acc, calId, e, invite);
+  } catch (err) {
+    console.log('google-kalender: Meldung nicht verschickt', String(err));
+  }
   return json({ ok: true, id: created.id });
+}
+
+// ---------- Meldung «Neuer Termin» (v0.39, Push P2, E60) ----------
+interface PersonLite {
+  id: string;
+  name: string;
+  email?: string | null;
+}
+/**
+ * Wen betrifft ein neuer Termin? Gleiche Regeln wie in der App (calendar.ts: parseTitle/eventPersons):
+ * «[A, B] Titel» = A und B (+ Besitzer des eigenen Kalenders), «(A) Titel» = nur A,
+ * Familienkalender ohne Namen = ganze Familie, dazu eingeladene Personen.
+ */
+export function involvedPersons(
+  title: string,
+  calKind: 'own' | 'family' | undefined,
+  owner: string | null,
+  persons: PersonLite[],
+  invited: string[],
+): { ids: string[]; title: string } {
+  let ids: string[] = [];
+  let only = false;
+  let clean = title;
+  const m = title.match(/^\s*(?:\[([^\]]+)\]|\(([^)]+)\))\s*(.*)$/);
+  if (m) {
+    const found: string[] = [];
+    let known = true;
+    for (const raw of (m[1] ?? m[2]).split(/[,;+&]/)) {
+      const n = raw.trim().toLowerCase();
+      const p = persons.find((x) => x.name.trim().toLowerCase() === n);
+      if (!p) {
+        known = false;
+        break;
+      }
+      if (!found.includes(p.id)) found.push(p.id);
+    }
+    if (known) {
+      ids = found;
+      only = m[2] !== undefined;
+      clean = m[3] || title;
+    }
+  }
+  if (calKind === 'own' && owner && !only && !ids.includes(owner)) ids.unshift(owner);
+  if (calKind === 'family' && !ids.length) ids = persons.map((p) => p.id);
+  for (const p of invited) if (!ids.includes(p)) ids.push(p);
+  return { ids, title: clean };
+}
+
+const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+export function whenText(e: EventInput): string {
+  const d = new Date(e.startDate + 'T00:00:00Z');
+  const day = `${WEEKDAYS[d.getUTCDay()]} ${e.startDate.slice(8, 10)}.${e.startDate.slice(5, 7)}.`;
+  return e.allDay ? `${day} ganztags` : `${day} ${e.startTime}`;
+}
+
+async function notifyNewEvent(acc: Account, calId: string, e: EventInput, invite: string[]) {
+  const cal = (acc.calendars ?? []).find((c) => c.id === calId);
+  const members: Array<{ user_id: string; person_id: string | null }> = await db(
+    `members?household_id=eq.${acc.household_id}&select=user_id,person_id`,
+  );
+  const me = members.find((m) => m.user_id === acc.user_id)?.person_id ?? null;
+  const rows: Array<{ id: string; data: any }> = await db(
+    `records?household_id=eq.${acc.household_id}&store=eq.persons&deleted=eq.false&select=id,data`,
+  );
+  const persons: PersonLite[] = rows.map((r) => ({ id: r.id, name: String(r.data?.name ?? ''), email: r.data?.email ?? null }));
+  const invited: string[] = [];
+  if (invite.length) {
+    for (const p of persons) if (p.email && invite.includes(low(p.email))) invited.push(p.id);
+    const accs: Array<{ user_id: string; google_email: string | null }> = await db(
+      `google_accounts?household_id=eq.${acc.household_id}&select=user_id,google_email`,
+    );
+    for (const a of accs) {
+      const pid = members.find((m) => m.user_id === a.user_id)?.person_id;
+      if (pid && a.google_email && invite.includes(low(a.google_email)) && !invited.includes(pid)) invited.push(pid);
+    }
+  }
+  const { ids, title } = involvedPersons(e.title, cal?.kind, me, persons, invited);
+  const targets = ids.filter((id) => id !== me);
+  if (!targets.length) return;
+  const cfg = (await db('push_config?select=url,secret&id=eq.1'))?.[0];
+  if (!cfg?.url || !cfg?.secret) return; // Meldungen noch nicht eingerichtet (update-0.38.sql)
+  await fetch(cfg.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-fp-push': cfg.secret },
+    body: JSON.stringify({ action: 'event', household: acc.household_id, persons: targets, title, when: whenText(e), day: e.startDate, by: me }),
+  });
 }
 
 /** Termin der Serie (Vorlage) holen, um die Wiederholung im Formular zu zeigen. */

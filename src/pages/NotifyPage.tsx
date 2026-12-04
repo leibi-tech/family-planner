@@ -1,6 +1,6 @@
 // Einstellungen → Benachrichtigungen (v0.38 / APK 1.7, E60).
 // Erlaubnis von Android, was ich bekommen will (gilt für mein Konto, auf dem Server gespeichert),
-// Testmeldung. Termine und Erinnerungen kommen in P2/P3 dazu.
+// Testmeldung. Neue Termine ab v0.39 (P2), Erinnerungen folgen (P3).
 import { useEffect, useState } from 'react';
 import { apkPushPermission, apkPushRequest, apkPushSupported, inApk, type PushPermission } from '../android';
 import { pushGetSettings, pushSetSettings, pushTest, type PushSettings } from '../cloud';
@@ -98,8 +98,6 @@ export function NotifyPage() {
     }
   };
 
-  const todosOn = settings?.todos !== false;
-
   return (
     <>
       <div className="set-box" data-testid="push-perm">
@@ -138,24 +136,23 @@ export function NotifyPage() {
         </p>
       ) : (
         <>
-          <div className="set-box" data-testid="push-todos">
-            <div className="set-box-h">
-              <Icon name="todo" />
-              Neues ToDo für mich
-            </div>
-            <p className="hint small-hint" style={{ margin: 0 }}>
-              Wenn dir jemand anderes ein ToDo zuteilt (auch Claude). Nicht bei eigenen und nicht bei Ämtli. Gilt für dein Konto.
-            </p>
-            <div className="seg" role="group" aria-label="Neues ToDo für mich">
-              <button className={settings && !todosOn ? 'on' : ''} disabled={!settings} onClick={() => todosOn && save({ todos: false })}>
-                Aus
-              </button>
-              <button className={settings && todosOn ? 'on' : ''} disabled={!settings} onClick={() => !todosOn && save({ todos: true })}>
-                Ein
-              </button>
-            </div>
-          </div>
-          <p className="hint small-hint">Termine und Erinnerungen (Vorabend, 1 Stunde vorher) folgen in einem nächsten Schritt.</p>
+          <Toggle
+            id="push-todos"
+            icon="todo"
+            label="Neues ToDo für mich"
+            hint="Wenn dir jemand anderes ein ToDo zuteilt (auch Claude). Nicht bei eigenen und nicht bei Ämtli. Gilt für dein Konto."
+            on={settings ? settings.todos !== false : null}
+            set={(v) => save({ todos: v })}
+          />
+          <Toggle
+            id="push-events"
+            icon="kalender"
+            label="Neuer Termin mit mir"
+            hint="Wenn jemand anderes einen Termin erstellt, der dich betrifft (in myFam. oder über Claude). Termine, die direkt in Google erfasst werden, merkt myFam. nicht. Gilt für dein Konto."
+            on={settings ? settings.events !== false : null}
+            set={(v) => save({ events: v })}
+          />
+          <p className="hint small-hint">Erinnerungen (Vorabend, 1 Stunde vorher) folgen in einem nächsten Schritt.</p>
           {error && <p className="warn">{error}</p>}
           <button className="btn btn-block" disabled={busy} onClick={() => void sendTest()} data-testid="push-test">
             {busy ? 'Sende …' : 'Testmeldung schicken'}
@@ -168,5 +165,28 @@ export function NotifyPage() {
         </>
       )}
     </>
+  );
+}
+
+/** Ein/Aus für eine Art Meldung. on = null: noch nicht geladen. */
+function Toggle({ id, icon, label, hint, on, set }: { id: string; icon: string; label: string; hint: string; on: boolean | null; set: (v: boolean) => void }) {
+  return (
+    <div className="set-box" data-testid={id}>
+      <div className="set-box-h">
+        <Icon name={icon as any} />
+        {label}
+      </div>
+      <p className="hint small-hint" style={{ margin: 0 }}>
+        {hint}
+      </p>
+      <div className="seg" role="group" aria-label={label}>
+        <button className={on === false ? 'on' : ''} disabled={on === null} onClick={() => on && set(false)}>
+          Aus
+        </button>
+        <button className={on === true ? 'on' : ''} disabled={on === null} onClick={() => on === false && set(true)}>
+          Ein
+        </button>
+      </div>
+    </div>
   );
 }

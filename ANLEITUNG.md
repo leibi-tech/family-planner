@@ -658,3 +658,24 @@ Teilt dir jemand ein ToDo zu (Thadea oder Claude), kommt eine Meldung aufs Handy
 - Wer sich in der App abmeldet, bekommt auf diesem Handy keine Meldungen mehr.
 - Erfasst jemand ein ToDo ohne Internet, kommt die Meldung, sobald das Handy wieder online ist und abgleicht.
 - **Klappt es nicht:** Bildschirmfoto von der Seite Benachrichtigungen (mit der Meldung nach «Testmeldung schicken») an mich.
+
+## AN) Meldungen bei neuen Terminen (ab Version 0.39.0)
+Erstellt jemand anderes einen Termin, der dich betrifft (in myFam. oder über Claude), kommt eine Meldung aufs Handy. Keine neue Android-App nötig. Voraussetzung: AM ist erledigt.
+
+**1. Zwei Funktionen in Supabase neu einfügen** (geht auch am Handy, am PC einfacher)
+1. supabase.com → Projekt → **Edge Functions** → **google-kalender** → **Code**.
+2. Den ganzen Inhalt von `supabase/functions/google-kalender/index-zum-kopieren.txt` (auf GitHub, Kopieren-Knopf) einfügen, alles Bisherige ersetzen → **Deploy**. «Verify JWT» bleibt aus.
+3. Gleich bei **push**: den ganzen Inhalt von `supabase/functions/push/index.ts` einfügen → **Deploy**. «Verify JWT» bleibt aus.
+
+**2. Pull Request mergen** (wie immer), App schliessen und neu öffnen.
+
+**3. Ausprobieren**
+1. Einen Termin für Thadea erstellen (oder im Familienkalender ohne Namen) → bei Thadea kommt «Neuer Termin von Tobias» mit Titel, Tag und Zeit.
+2. Unter Einstellungen → Benachrichtigungen gibt es neu «Neuer Termin mit mir» (Ein/Aus).
+
+**Gut zu wissen**
+- Wer den Termin erstellt, bekommt keine Meldung. Termine nur für die Kinder lösen keine Meldung aus (die Erinnerung dafür kommt mit dem nächsten Schritt an die Person, die ihn erstellt hat).
+- Familienkalender ohne Namen = ganze Familie: alle anderen mit Konto bekommen eine Meldung.
+- Termine, die direkt in Google erfasst werden, merkt myFam. nicht (keine Meldung). Google schickt dort wie bisher die Einladungs-Mail.
+- Antippen der Meldung öffnet vorerst die Startseite von myFam. (dort stehen die Termine von heute und morgen). Direkt den Tag öffnen kommt mit der nächsten Android-App.
+- Nur neue Termine, keine Meldung bei Änderungen.

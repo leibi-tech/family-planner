@@ -115,6 +115,23 @@ r = await call(todo, { 'x-fp-push': 'geheim123' });
 ok(r.body.sent === 0 && world.fcm.length === 0, 'Ausgeschaltet: keine Meldung');
 world.settings = [];
 
+// 4b) Neuer Termin (v0.39): von «google-kalender», Einstellung «events»
+world.fcm = [];
+const ev = { action: 'event', household: H, persons: ['p-thadea', 'p-tobias'], title: 'Zahnarzt', when: 'Di 03.11. 14:00', day: '2026-11-03', by: 'p-tobias' };
+r = await call(ev);
+ok(r.status === 403, 'Termin ohne Kennwort: abgelehnt');
+r = await call(ev, { 'x-fp-push': 'geheim123' });
+const em = world.fcm[0];
+ok(r.body.sent === 1 && world.fcm.length === 1 && em.token === 'tok-thadea-1', 'Termin: nur an Thadea (nicht an Tobias als Ersteller)');
+ok(em?.data.title === 'Neuer Termin von Tobias' && em?.data.body === 'Zahnarzt · Di 03.11. 14:00' && em?.data.open === 'kalender' && em?.data.id === '2026-11-03', 'Inhalt: Neuer Termin von Tobias, Titel, Zeit, öffnet den Tag');
+world.settings = [{ user_id: 'u-thadea', settings: { events: false } }];
+world.fcm = [];
+r = await call(ev, { 'x-fp-push': 'geheim123' });
+ok(world.fcm.length === 0, 'Termine ausgeschaltet: keine Meldung');
+r = await call(todo, { 'x-fp-push': 'geheim123' });
+ok(world.fcm.length === 1, '… ToDo-Meldungen kommen trotzdem');
+world.settings = [];
+
 // 5) Person ohne Konto, fremder Haushalt
 r = await call({ ...todo, persons: ['p-kind'] }, { 'x-fp-push': 'geheim123' });
 ok(r.body.sent === 0, 'Person ohne Konto: niemand');
