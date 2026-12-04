@@ -679,3 +679,5 @@ Erstellt jemand anderes einen Termin, der dich betrifft (in myFam. oder über Cl
 - Termine, die direkt in Google erfasst werden, merkt myFam. nicht (keine Meldung). Google schickt dort wie bisher die Einladungs-Mail.
 - Antippen der Meldung öffnet vorerst die Startseite von myFam. (dort stehen die Termine von heute und morgen). Direkt den Tag öffnen kommt mit der nächsten Android-App.
 - Nur neue Termine, keine Meldung bei Änderungen.
+
+**Update v0.39.1 – Termine der anderen** (Wunsch Tobias): Erstellt Tobias einen Termin für sich, bekommt Thadea «Neuer Termin: Tobias» (und umgekehrt), damit sie weiss, wer wann weg ist. Nicht bei Terminen nur für die Kinder. Abschaltbar unter Benachrichtigungen → «Termine der anderen». Dafür in Supabase die Funktionen **google-kalender** (`index-zum-kopieren.txt`) und **push** (`index.ts`) nochmals neu einfügen → Deploy, dann mergen.

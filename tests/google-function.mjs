@@ -276,17 +276,22 @@ wr = google.writes.at(-1);
 ok(wr.body.start.date === '2026-12-24' && wr.body.end.date === '2026-12-27' && wr.body.recurrence[0] === 'RRULE:FREQ=YEARLY', 'ganztägig: Ende exklusiv (+1 Tag), jährlich');
 
 // Meldung «Neuer Termin» (v0.39): an die Betroffenen ohne den Ersteller, über die Funktion «push»
+// v0.39.1: zusätzlich «Termine der anderen» an die übrigen Erwachsenen (Personen mit Konto), nicht bei reinen Kinder-Terminen
 const pc = (i) => JSON.stringify(pushCalls[i]?.persons);
-ok(pushCalls.length === 3 && pushCalls.every((c) => c.secret === 'pushgeheim' && c.action === 'event' && c.household === 'H1' && c.by === 'p-tobias'), 'Neue Termine lösen Meldungen aus (mit Kennwort, Absender Tobias)');
-ok(pc(0) === '["p-kind1"]' && pushCalls[0].title === 'Zahnarzt' && pushCalls[0].when === 'Di 03.11. 14:00' && pushCalls[0].day === '2026-11-03', 'Eigener Kalender «[Kind 1] Zahnarzt»: Kind 1 (ohne Tobias), Titel ohne Namen, «Di 03.11. 14:00»');
-ok(pc(1) === '["p-thadea","p-kind1"]', 'Familienkalender ohne Namen: ganze Familie ausser Tobias');
-ok(pushCalls[2].when === 'Do 24.12. ganztags', 'Ganztägig: «Do 24.12. ganztags»');
+ok(pushCalls.length === 4 && pushCalls.every((c) => c.secret === 'pushgeheim' && c.action === 'event' && c.household === 'H1' && c.by === 'p-tobias'), 'Neue Termine lösen Meldungen aus (mit Kennwort, Absender Tobias)');
+ok(pc(0) === '["p-kind1"]' && !pushCalls[0].mode && pushCalls[0].title === 'Zahnarzt' && pushCalls[0].when === 'Di 03.11. 14:00' && pushCalls[0].day === '2026-11-03', 'Eigener Kalender «[Kind 1] Zahnarzt»: Kind 1 (ohne Tobias), Titel ohne Namen, «Di 03.11. 14:00»');
+ok(pc(1) === '["p-thadea"]' && pushCalls[1].mode === 'others' && pushCalls[1].who === 'Tobias, Kind 1', '… und Thadea als «Termin der anderen» (Tobias, Kind 1)');
+ok(pc(2) === '["p-thadea","p-kind1"]' && !pushCalls[2].mode, 'Familienkalender ohne Namen: ganze Familie ausser Tobias, kein «andere»');
+ok(pushCalls[3].when === 'Do 24.12. ganztags', 'Ganztägig: «Do 24.12. ganztags»');
 pushCalls.length = 0;
 await post('tok-tobias', { action: 'create', calendarId: 'tobias@gmail.com', event: { title: 'Arbeit', allDay: true, startDate: '2026-11-09', endDate: '2026-11-09' } });
-await post('tok-tobias', { action: 'create', calendarId: 'familie@group', event: { title: '[Tobias] Zahnarzt', allDay: true, startDate: '2026-11-09', endDate: '2026-11-09' } });
-ok(pushCalls.length === 0, 'Nur für mich selbst: keine Meldung');
+ok(pushCalls.length === 1 && pc(0) === '["p-thadea"]' && pushCalls[0].mode === 'others' && pushCalls[0].who === 'Tobias', 'Eigener Termin nur für mich: Thadea erfährt es («Tobias»)');
+pushCalls.length = 0;
+await post('tok-tobias', { action: 'create', calendarId: 'familie@group', event: { title: '(Kind 1) Schwimmen', allDay: true, startDate: '2026-11-09', endDate: '2026-11-09' } });
+ok(pushCalls.length === 1 && pc(0) === '["p-kind1"]' && !pushCalls[0].mode, 'Reiner Kinder-Termin: keine Meldung an die anderen Erwachsenen');
+pushCalls.length = 0;
 await post('tok-tobias', { action: 'create', calendarId: 'familie@group', event: { title: '[Unbekannt] Fest', allDay: true, startDate: '2026-11-09', endDate: '2026-11-09' } });
-ok(pc(0) === '["p-tobias","p-thadea","p-kind1"]'.replace('"p-tobias",', '') && pushCalls[0].title === '[Unbekannt] Fest', 'Unbekannter Name: Titel bleibt, Familienkalender = alle');
+ok(pc(0) === '["p-thadea","p-kind1"]' && pushCalls[0].title === '[Unbekannt] Fest', 'Unbekannter Name: Titel bleibt, Familienkalender = alle');
 pushFail = true;
 r = await post('tok-tobias', { action: 'create', calendarId: 'familie@group', event: { title: 'Ausflug', allDay: true, startDate: '2026-11-10', endDate: '2026-11-10' } });
 ok(r.status === 200 && r.body.ok, 'Meldung scheitert → Termin trotzdem erstellt');

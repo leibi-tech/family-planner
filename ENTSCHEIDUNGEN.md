@@ -279,6 +279,7 @@ Beim Abhaken merkt sich die App die gekaufte Menge. Braucht der Plan später meh
 - **Wunsch Tobias:** Push bei (1) ToDo, das mir zugeteilt wird, (2) neuem Termin, in den ich einbezogen bin, (3) Erinnerung am Vorabend und 1 h vor Terminen, die mich betreffen.
 - **Entscheide Tobias:** Termine nur für Kinder (kein Elternteil gewählt) → Meldung an die Person, die den Termin erstellt hat; sonst an die gewählten Eltern. Doppelte Meldungen (Google erinnert schon selbst) regelt jede Person selbst. Vorabend-Zeit in der App pro Person einstellbar, Standard 19:00. Beide nutzen die APK → Push nur in der APK.
 - **Technik (Vorschlag Claude):** Firebase Cloud Messaging, APK 1.7 meldet das Gerät an (Tabelle mit Geräte-Schlüsseln), Supabase-Funktion verschickt. ToDo-Meldung auslösen beim Abgleich bzw. Connector (nicht bei eigenen ToDos). Erinnerungen: zeitgesteuerter Dienst alle ~15 Min., liest Google-Kalender über die gespeicherten Zugänge (`google_accounts`). Vorabend = eine Sammelmeldung; ganztägige Termine nur am Vorabend.
+- **Nachtrag 04.12.2026 (v0.39.1):** Neue Termine gehen zusätzlich an die übrigen Erwachsenen (Personen mit Konto), wenn ein Erwachsener betroffen ist («Neuer Termin: Tobias»), damit man weiss, wer weg ist. Reine Kinder-Termine nicht. Eigener Schalter «Termine der anderen».
 - **Reihenfolge:** P1 ToDos (mit Einrichtung), P2 neue Termine, P3 Erinnerungen. Echte Zustellung nur auf dem Handy prüfbar.
 
 ## E59 – Claude-Connector (v0.37.0, 24.11.2026)

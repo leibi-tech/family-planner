@@ -5,7 +5,7 @@
 //   {action:'todo', household, id, title, due, persons, by}
 //      – kommt von der Datenbank (update-0.38.sql), wenn jemandem ein ToDo zugeteilt wird.
 //        Kopfzeile x-fp-push muss das Kennwort aus der Tabelle push_config enthalten.
-//   {action:'event', household, persons, title, when, day, by}
+//   {action:'event', household, persons, title, when, day, by, mode?, who?}
 //      – kommt von der Funktion «google-kalender», wenn ein Termin erstellt wurde (v0.39). Gleiches Kennwort.
 //   {action:'test'} – kommt von der App (Einstellungen → Benachrichtigungen → «Test»),
 //        mit der Anmeldung der Person. Schickt eine Testmeldung an die eigenen Handys.
@@ -172,7 +172,7 @@ async function pushSecret(): Promise<string | null> {
 }
 
 /** Empfänger: Konten dieser Personen im Haushalt (ohne Absender), die diese Art Meldung nicht ausgeschaltet haben. */
-async function recipients(b: any, kind: 'todos' | 'events'): Promise<{ users: string[]; from: string }> {
+async function recipients(b: any, kind: 'todos' | 'events' | 'eventsOthers'): Promise<{ users: string[]; from: string }> {
   const household = String(b.household ?? '');
   const persons: string[] = Array.isArray(b.persons) ? b.persons.map(String).filter((p: string) => p && p !== b.by) : [];
   if (!/^[0-9a-f-]{36}$/i.test(household) || !persons.length) return { users: [], from: '' };
@@ -213,13 +213,16 @@ async function todoAssigned(req: Request, b: any) {
 
 // ---------- Neuer Termin (v0.39, P2) ----------
 // Kommt von der Funktion «google-kalender», wenn ein Termin erstellt wurde (in der App oder über Claude).
+// mode 'others' (v0.39.1): Termin betrifft mich nicht, aber andere Erwachsene («Tobias ist dann weg»).
 async function eventCreated(req: Request, b: any) {
   await checkSecret(req);
-  const { users, from } = await recipients(b, 'events');
+  const others = b.mode === 'others';
+  const { users, from } = await recipients(b, others ? 'eventsOthers' : 'events');
   const title = String(b.title ?? '').trim() || 'Termin';
   const when = String(b.when ?? '').trim();
+  const who = String(b.who ?? '').trim() || from;
   return sendTo(users, {
-    title: from ? `Neuer Termin von ${from}` : 'Neuer Termin mit dir',
+    title: others ? (who ? `Neuer Termin: ${who}` : 'Neuer Termin') : from ? `Neuer Termin von ${from}` : 'Neuer Termin mit dir',
     body: when ? `${title} · ${when}` : title,
     open: 'kalender',
     id: /^\d{4}-\d{2}-\d{2}$/.test(String(b.day ?? '')) ? String(b.day) : '',
