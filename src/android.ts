@@ -7,6 +7,9 @@ interface FPAndroidApi {
   versionName?(): string;
   takeShared?(): string; // ab APK 1.4: von einer anderen App geteilte Datei (JSON), sonst ''
   setWidget?(name: string, json: string): void; // ab APK 1.5: Daten für ein Widget
+  pushToken?(): string; // ab APK 1.7: Push-Adresse dieses Handys (oder '')
+  pushPermission?(): string; // ab APK 1.7: granted | ask | denied | unavailable
+  pushRequest?(): void; // ab APK 1.7: um Erlaubnis fragen bzw. Android-Einstellungen öffnen
 }
 const api = (): FPAndroidApi | undefined => (window as unknown as { FPAndroid?: FPAndroidApi }).FPAndroid;
 
@@ -35,6 +38,31 @@ export async function apkShare(blob: Blob, name: string) {
 export function apkSetWidget(name: string, json: string) {
   api()?.setWidget?.(name, json);
 }
+
+// ---- Push-Nachrichten (ab APK 1.7, E60) ----
+export type PushPermission = 'granted' | 'ask' | 'denied' | 'unavailable';
+
+/** Kann diese APK Push-Nachrichten (ab 1.7)? */
+export const apkPushSupported = () => typeof api()?.pushToken === 'function';
+
+export function apkPushToken(): string {
+  try {
+    return String(api()?.pushToken?.() ?? '');
+  } catch {
+    return '';
+  }
+}
+
+export function apkPushPermission(): PushPermission {
+  try {
+    const p = String(api()?.pushPermission?.() ?? 'unavailable');
+    return (['granted', 'ask', 'denied'].includes(p) ? p : 'unavailable') as PushPermission;
+  } catch {
+    return 'unavailable';
+  }
+}
+
+export const apkPushRequest = () => api()?.pushRequest?.();
 
 /** Von einer anderen App an die APK geteilte Datei abholen (nur einmal vorhanden). */
 export function apkTakeShared(): File | null {

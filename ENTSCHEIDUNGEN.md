@@ -275,6 +275,12 @@ Beim Abhaken merkt sich die App die gekaufte Menge. Braucht der Plan später meh
 - Das Fenster erscheint nur, solange keine Person erfasst und das Handy mit keiner Familie verbunden ist, und nur einmal (Merker im Browser). Bestehende Installationen merken nichts.
 - **Tests:** Die Testversion legt die alten Startwerte weiter an (Schalter `__TEST_SEED__` im Build), damit die bestehenden Tests gleich bleiben. `tests/welcome.mjs` prüft den ersten Start ohne Startwerte.
 
+## E60 – Push-Nachrichten (Plan, 03.12.2026)
+- **Wunsch Tobias:** Push bei (1) ToDo, das mir zugeteilt wird, (2) neuem Termin, in den ich einbezogen bin, (3) Erinnerung am Vorabend und 1 h vor Terminen, die mich betreffen.
+- **Entscheide Tobias:** Termine nur für Kinder (kein Elternteil gewählt) → Meldung an die Person, die den Termin erstellt hat; sonst an die gewählten Eltern. Doppelte Meldungen (Google erinnert schon selbst) regelt jede Person selbst. Vorabend-Zeit in der App pro Person einstellbar, Standard 19:00. Beide nutzen die APK → Push nur in der APK.
+- **Technik (Vorschlag Claude):** Firebase Cloud Messaging, APK 1.7 meldet das Gerät an (Tabelle mit Geräte-Schlüsseln), Supabase-Funktion verschickt. ToDo-Meldung auslösen beim Abgleich bzw. Connector (nicht bei eigenen ToDos). Erinnerungen: zeitgesteuerter Dienst alle ~15 Min., liest Google-Kalender über die gespeicherten Zugänge (`google_accounts`). Vorabend = eine Sammelmeldung; ganztägige Termine nur am Vorabend.
+- **Reihenfolge:** P1 ToDos (mit Einrichtung), P2 neue Termine, P3 Erinnerungen. Echte Zustellung nur auf dem Handy prüfbar.
+
 ## E59 – Claude-Connector (v0.37.0, 24.11.2026)
 - **Idee Tobias:** «Können wir einen Claude-Connector für die App bauen?» Entscheid: 2a + b (Einkaufsliste, ToDos, Kalender), Claude darf **lesen und erfassen/ändern/abhaken, aber nichts löschen**.
 - **Was:** Eigene Supabase-Funktion `claude-connector` = MCP-Server (Model Context Protocol, Streamable HTTP, nur JSON-Antworten). In claude.ai unter Einstellungen → Connectors als «eigener Connector» hinzufügen, gilt danach auch in der Claude-App auf dem Handy.

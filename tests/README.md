@@ -22,4 +22,8 @@ Laufen in der Cloud-Umgebung, nicht auf dem PC. Aufruf im Projektordner: `bash t
 - `docs-cloud.mjs` – Dokumente mit zwei Handys: Datei in die Ablage (Storage-Nachbau), B lädt und sieht sie (auch offline aus der Kopie), offline erfassen → später hochladen, Ablage nicht eingerichtet → Hinweis, löschen für alle inkl. Ablage und Kopie; v0.22: privat (Schloss, eigener Ordner, B sieht nichts), «Betrifft» und Personen-Filter, privat → für alle.
 - `google-function.mjs` – (separat: `node tests/google-function.mjs`) die Supabase-Funktion `google-kalender` gegen gefälschtes Google und gefälschte Datenbank: Anmeldung, manipulierter state, Rücksprung nur zur App, fremder Haushalt, Familienkalender nur einmal, abgelaufene Verbindung, Trennen.
 
+- `push.mjs` – Push-Nachrichten (v0.38, E60): Browser/alte APK/ohne Firebase → Hinweis, Erlaubnis, Push-Adresse kommt später → `push_register`, «Neues ToDo für mich» Ein/Aus pro Konto, Testmeldung, Abmelden → abgemeldet. Nachbau in `mock-supabase.mjs` (`/__control/push`).
+- `push-function.mjs` – (separat) die Funktion `push` gegen gefälschtes Google/FCM und Datenbank: Kennwort, Empfänger ohne Absender, RS256-Anmeldung, Inhalt, abgemeldete Handys löschen, Einstellung aus, Testmeldung nur an eigene Handys.
+- Auslöser in der Datenbank (`update-0.38.sql`) wurde mit PostgreSQL 16 geprüft (`net.http_post` nachgebaut): nur neu zugeteilte andere Personen, nicht bei privat/erledigt/Ämtli/gelöscht/älterer Änderung.
+
 Neue Funktionen: passenden Test ergänzen und vor dem Ausliefern alles laufen lassen.

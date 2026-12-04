@@ -1,6 +1,6 @@
 # ROADMAP – Family-Planner
 
-Stand: 27.11.2026 · Version 0.37.1 · APK 1.6 · Name «myFam.»
+Stand: 03.12.2026 · Version 0.38.0 · APK 1.7 · Name «myFam.»
 
 ## Aktueller Stand
 - ✅ **Schritt 1 – Grundgerüst + Familie**: App ist installierbar und läuft offline. Seite «Familie»: Personen mit Portionenfaktor erfassen, ändern und löschen. Startwerte: Tobias 1.0, Frau 0.8, Kind 1 0.4, Kind 2 0.4 (ab v0.29.0 ersetzt durch Willkommensfenster, E51).
@@ -28,6 +28,7 @@ Stand: 27.11.2026 · Version 0.37.1 · APK 1.6 · Name «myFam.»
 - ⏳ **Android-App (APK 1.0)**: Hülle mit Capacitor, lädt die App weiter von GitHub Pages (Updates automatisch), eigenes Symbol, wird auf GitHub gebaut und unter Releases bereitgestellt (E46). Läuft auf Tobias' Handy (06.11.2026), Kalender und Scannen gehen.
 - ⏳ **APK 1.1 / v0.26.0: Zurück-Taste, Herunterladen und Teilen in der APK** (E47). Tobias: mergen, neue APK drüber installieren, ausprobieren (ANLEITUNG AB). Gemergt.
 - ⏳ **APK 1.3 / v0.28.0: neuer Name «myFam.»** (E49), **Einstellungen als eigene Seite** mit Datenschutzerklärung (nachgeführt) und Copyright (E50). Tobias: mergen, Hinweis auf der Startseite → neue APK installieren. Die Web-App im Browser zeigt den neuen Namen erst nach neuem Hinzufügen zum Startbildschirm.
+- ⏳ **APK 1.7 / v0.38.0: Meldungen bei neuen ToDos (P1, E60)**: Teilt mir jemand anderes (Person oder Claude) ein ToDo zu, kommt eine Push-Meldung; Antippen öffnet das ToDo. Einstellungen → Benachrichtigungen: erlauben, «Neues ToDo für mich» Ein/Aus (pro Konto), Testmeldung. Tobias: Firebase einrichten, GitHub-Geheimnis, **update-0.38.sql**, Funktion **push** + Geheimnis, dann mergen, neue APK installieren (ANLEITUNG AM). Echte Zustellung nur auf dem Handy prüfbar.
 - ⏳ **APK 1.6 / v0.36.0: Widget «ToDos»** (Wunsch Tobias: 1c, 3a, nur anzeigen): meine offenen ToDos (auch private und Google) und die ohne Zuteilung, überfällige rot zuerst, mit Datum und Farbe pro Person, «Stand hh:mm». Antippen → ToDo öffnet sich, Kopf → ToDo-Seite. Daten kommen aus der App (E58). Abhaken im Widget zurückgestellt (bräuchte eigenen Abgleich im Android-Teil). Tobias: mergen, neue APK installieren, Widget hinzufügen (ANLEITUNG AK). Kein Datenbank-Update.
 - ⏳ **Claude-Connector (v0.37.0)**: Idee/Wunsch Tobias (2a+b, «lesen + erfassen»): Claude (claude.ai, Claude-App) sieht Einkaufsliste, ToDos und Termine und kann Artikel dazufügen/abhaken, ToDos erfassen/ändern/erledigen, Termine erfassen/ändern. Kein Löschen (E59). Tobias: **update-0.37.sql ausführen, Funktion claude-connector anlegen (Verify JWT aus)**, mergen, in Claude als Connector hinzufügen (ANLEITUNG AL). ✅ Läuft bei Tobias (27.11.2026), auch als Sprachassistent. v0.37.1: Neuigkeiten-Eintrag, Hinweis an Claude korrigiert (Handys sehen Neues erst beim Öffnen der App).
 - ⏳ **Google-ToDos (v0.35.0)**: Wunsch Tobias (A1, B2): die eigenen Google-ToDos (Google Tasks, alle Listen) erscheinen unter «Meine» und «Alle» mit blauem «G», auch auf der Startseite und im Zähler. Nur die eigene Person sieht sie, nichts in der gemeinsamen Datenbank. Abhaken, ändern, löschen und neu erfassen («Sichtbarkeit: Google», Liste wählen) direkt in Google, nur mit Internet (E57). Tobias: **Google Tasks API einschalten, Funktion google-kalender neu einspielen**, mergen, Google neu verbinden (ANLEITUNG AJ). Kein Datenbank-Update.
@@ -117,8 +118,17 @@ Neue Richtung: **Notizen/Listen und eine Startseite (Dashboard)**. Die Startseit
 - [x] Export-Knopf: Sicherungsdatei aller Daten erstellen und wieder einlesen (v0.31.0, E53)
 - [x] Nachkauf: Wird nach dem Einkauf im Plan mehr gebraucht, erscheint nur die zusätzliche Menge als offener Artikel («+ 200 g, Nachkauf · 200 g schon gekauft») (v0.7.1)
 
+## Push-Nachrichten – Plan (beschlossen 03.12.2026, E60)
+Nur in der APK (Tobias und Thadea nutzen beide die APK). Braucht Firebase (Google-Dienst für Push, Tobias legt das Konto an), APK 1.7, Datenbank-Update und Supabase-Funktion(en).
+- ⏳ **P1 – Push einrichten + ToDos (v0.38.0 / APK 1.7 gebaut):** Meldung, wenn mir jemand anderes (Person oder Claude) ein ToDo zuteilt. Nicht bei eigenen ToDos. Einstellungen → Benachrichtigungen (Schalter pro Art).
+- **P2 – Neue Termine:** Meldung, wenn ein Termin erstellt wird, in den ich einbezogen bin (in myFam. oder über Claude erstellt; direkt in Google erstellte merkt myFam. nicht sofort).
+- **P3 – Erinnerungen:** am Vorabend eine Sammelmeldung «Morgen: …» (Zeit pro Person einstellbar, Standard 19:00) und 1 h vor Terminen mit Uhrzeit (ganztägige nur am Vorabend). Server-Dienst schaut alle ~15 Min. die Google-Kalender an.
+- **Wer bekommt was:** die betroffenen Personen. Termine nur für Kinder (kein Elternteil gewählt) → wer den Termin erstellt hat.
+- **Doppelte Meldungen mit Google:** jede Person entscheidet selbst (myFam.-Erinnerungen in den Einstellungen aus- oder Google-Erinnerungen abstellen).
+- Nach P1 auf beiden Handys testen, dann P2, dann P3. Später evtl. damit die Widgets aktualisieren (siehe «Widgets aktualisieren sich selbst»).
+
 ## Ideen ToDo für später (nicht beschlossen)
-Ämtli pausieren (Ferien), Erinnerungen/Push-Benachrichtigungen, Punkte/Sackgeld-Zähler, «Einkaufen» als ToDo mit Link zur Einkaufsliste.
+Ämtli pausieren (Ferien), Punkte/Sackgeld-Zähler, «Einkaufen» als ToDo mit Link zur Einkaufsliste.
 
 ## Kalender – Konzept (Stand 26.10.2026, beschlossen, Umsetzung in K1–K5)
 **Vorgabe Tobias:** Kalender nur, wenn er **mit Google (Gmail) verbunden und in der App änderbar** ist, später evtl. auch Microsoft 365 (eigenes Geschäft). Nur lesend einblenden (iCal-Link) ist **gestrichen**, weil man sich nicht auf die Termine verlassen könnte.
@@ -146,6 +156,7 @@ Neue Ideen von unterwegs kommen zuerst in `IDEEN.md` (Eingang) und werden in der
 Erst alle Grundfunktionen bauen, Detail-Anpassungen sammeln wir und machen sie am Schluss (Schritt 7).
 
 ## Sitzungsprotokoll
+- **03.12.2026**: Frage Tobias: Push-Nachrichten? Plan besprochen (E60): ToDo zugeteilt, neuer Termin mit mir, Erinnerung Vorabend (Zeit selbst einstellbar, Standard 19:00) und 1 h vorher. Kinder-Termine ohne Eltern → Ersteller. Doppelte Meldungen regelt jede Person selbst. Beide nutzen die APK. Reihenfolge P1–P3. Danach «bauen» (1): v0.38.0 / APK 1.7 = P1. Auslöser in der Datenbank (pg_net) statt in der App, damit auch Claude-ToDos eine Meldung auslösen. Firebase-Angaben (google-services.json) als GitHub-Geheimnis, weil das Repository öffentlich ist. Neue Tests `tests/push.mjs`, `tests/push-function.mjs`, SQL mit PostgreSQL geprüft.
 - **27.11.2026**: Connector läuft bei Tobias (Claude als Google-Assistent). Frage: warum erst beim Öffnen aktuell? Antwort: Handy hat eigene Kopie, holt nur bei offener App. Selbst aktualisierende Widgets machbar, Entscheid Tobias: später. v0.37.1: Neuigkeit «myFam. mit Claude», Text an Claude korrigiert.
 - **24.11.2026**: Frage Tobias: Claude-Connector für die App? Antwort: ja, als MCP-Server in Supabase. Entscheid Tobias: 2a+b (Einkauf, ToDos, Kalender), lesen + erfassen/ändern, nicht löschen. v0.37.0: Funktion `supabase/functions/claude-connector/index.ts` (eigene OAuth-Anmeldung, 10 Werkzeuge, nutzt `src/shopping.ts`/`model.ts`, gebündelt nach `index-zum-kopieren.txt` durch `scripts/build.mjs`), Anmeldeseite `public/claude.html`, Tabelle `claude_connections` (`update-0.37.sql`). Neue Tests `tests/claude-connector.mjs` (ganzer Ablauf mit gefälschtem Supabase), `tests/claude-page.mjs`. Supabase-Doku zum eigenen OAuth-Server war aus der Cloud gesperrt, darum eigene Lösung.
 - **16.11.2026 (2)**: Wunsch Tobias: ToDo-Widget. Antworten 1c (meine + ohne Zuteilung), 3a (wie Startseite). Frage, warum Abhaken nicht wie bei Google geht: Widget kommt ohne offene App nicht an Anmeldung/Daten; eigener Abgleich im Android-Teil wäre nötig. Entscheid Tobias: vorerst nur anzeigen. v0.36.0 / APK 1.6: `todoWidgetData`/`pushTodoWidget` in `src/widget.ts`, `onGoogleTasksChange`, `?todo=` / `window.fpOpenTodo`, `TodoWidget.java` + `TodoWidgetService.java`, `MainActivity.widgetOpen`. Neuer Test `tests/widget-todos.mjs`.

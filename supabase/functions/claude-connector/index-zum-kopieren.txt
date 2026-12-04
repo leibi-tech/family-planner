@@ -122,7 +122,7 @@ var itemKey = (product, unit) => norm(product) + "|" + unit;
 // supabase/functions/claude-connector/index.ts
 var env = (k) => typeof Deno !== "undefined" ? Deno.env.get(k) : globalThis.process?.env?.[k];
 var FN = "claude-connector";
-var VERSION = true ? "0.37.1" : "dev";
+var VERSION = true ? "0.38.0" : "dev";
 var sbUrl = () => (env("SUPABASE_URL") ?? "").replace(/\/$/, "");
 var BASE = () => `${sbUrl()}/functions/v1/${FN}`;
 var APP_URL = () => env("FP_APP_URL") || "https://leibi-tech.github.io/family-planner/";
