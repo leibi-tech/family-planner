@@ -62,6 +62,8 @@ http.createServer(async (req, res) => {
 
   if (p === '/__control/members') { Object.assign(members, body); return send(res, 200, {}); }
   if (p === '/__control/dump') return send(res, 200, records);
+  // Eintrag, dessen Speichern länger dauerte: Zeitstempel liegt «ago» ms in der Vergangenheit (v0.39.2)
+  if (p === '/__control/late') { records.push({ owner_id: null, ...body.row, server_updated_at: new Date(Date.now() - body.ago).toISOString() }); return send(res, 200, {}); }
   if (p === '/__control/reset') { records.length = 0; storage.clear(); storageFail = false; delete members.__list; return send(res, 200, {}); }
   if (p === '/__control/passwords') { Object.assign(passwords, body); return send(res, 200, {}); }
   if (p === '/__control/log') return send(res, 200, log);

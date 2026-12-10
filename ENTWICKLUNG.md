@@ -33,7 +33,7 @@ Diese Datei ist für Claude: So wird in einer neuen Sitzung weitergearbeitet. To
 - **App:** PWA, React 19 und TypeScript, gebaut mit esbuild. Feste Dateinamen `app.js` und `app.css` mit `?v=hash`. Der Service Worker `sw.js` wird beim Build aus `public/sw.template.js` erzeugt.
 - **Lokal:** IndexedDB über `src/db.ts`. Stores: persons, menus, days, shopping, manual, recurring, suggest, todos, chores, notes, care, greetings, docs, meta, files (DB-Version 10). Jeder Datensatz hat `id`, `updatedAt`, `deleted` und `dirty`.
 - **Cloud:** Supabase, Projekt `hkakelobqtbyliszrils` (Zürich), publishable key in `scripts/build.mjs`. Die App spricht direkt mit REST und Auth, ohne supabase-js (`src/cloud.ts`).
-- **Abgleich:** `src/sync.ts`. Zuerst `dirty` hochladen (Upsert, merge-duplicates), dann ab `server_updated_at` herunterladen, die neuere Änderung gewinnt. Personen lädt nur ein Admin hoch.
+- **Abgleich:** `src/sync.ts`. Zuerst `dirty` hochladen (Upsert, merge-duplicates), dann ab `server_updated_at` herunterladen (seit v0.39.2 mit 60 s Überlappung `PULL_OVERLAP_MS`, weil ein später fertig gespeicherter Eintrag einen älteren Zeitstempel haben kann; Doppeltes wird übersprungen, `lastPull` geht nie zurück), die neuere Änderung gewinnt. Personen lädt nur ein Admin hoch.
 - **Datenbank:** `supabase/schema.sql` ist komplett, inklusive Update 0.8. Updates kommen als eigene Datei `supabase/update-x.y.sql`; Tobias führt sie im SQL Editor aus (Feld oben rechts = «Database»!). Ans Ende immer `notify pgrst, 'reload schema';`.
 - **Rollen (v0.8):**
   - `members.role` ist owner, admin oder member; `members.person_id` verknüpft das Konto mit einer Person.

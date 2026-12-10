@@ -29,6 +29,9 @@ let state: SyncState = { household: null, status: 'aus', lastSync: null, error: 
 /** Darf dieses Gerät Personen/Faktoren ändern? Ohne Haushalt: ja (nur lokal). */
 export const isAdmin = (s: SyncState = state) =>
   !s.household || !s.membership || s.membership.role === 'owner' || s.membership.role === 'admin';
+/** So weit zurück holt jeder Abgleich nochmals (siehe «Herunterladen»). */
+const PULL_OVERLAP_MS = 60_000;
+
 const events = new EventTarget();
 const emit = (patch: Partial<SyncState>) => {
   state = { ...state, ...patch };
@@ -100,7 +103,10 @@ async function syncOnce() {
     }
 
     // 2) Herunterladen
-    const since = (await getMeta<string>('lastPull:' + hh.id)) ?? null;
+    // Mit 60 s Überlappung holen: ein Eintrag, dessen Speichern auf dem Server etwas länger dauerte,
+    // kann einen etwas älteren Zeitstempel haben als der zuletzt geholte. Doppelt Geholtes wird unten übersprungen.
+    const lastPull = (await getMeta<string>('lastPull:' + hh.id)) ?? null;
+    const since = lastPull ? new Date(new Date(lastPull).getTime() - PULL_OVERLAP_MS).toISOString() : null;
     const incoming = await pullRecords(hh.id, since);
     const byStore = new Map<string, CloudRecord[]>();
     for (const r of incoming) {
@@ -123,7 +129,8 @@ async function syncOnce() {
       }
       await putRaw(store as StoreName, apply);
     }
-    if (incoming.length) await setMeta('lastPull:' + hh.id, incoming[incoming.length - 1].server_updated_at);
+    const newest = incoming.length ? incoming[incoming.length - 1].server_updated_at! : null;
+    if (newest && (!lastPull || new Date(newest).getTime() > new Date(lastPull).getTime())) await setMeta('lastPull:' + hh.id, newest);
     emit({ status: 'bereit', lastSync: Date.now(), error: null });
   } catch (e) {
     const msg = e instanceof CloudError ? e.message : String(e);
