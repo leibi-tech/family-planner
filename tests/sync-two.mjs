@@ -102,5 +102,12 @@ ok((await B.p.evaluate(() => window.__all('notes'))).filter((n) => n.title === '
 dump = await (await fetch('http://localhost:8766/__control/dump')).json();
 ok(dump.filter((r) => !r.owner_id && JSON.stringify(r.data).includes('Geheimtext2')).length === 0, 'Server: alter geteilter Eintrag enthält den Text nicht mehr');
 
+// 6) Verspäteter Eintrag (v0.39.2): Zeitstempel älter als der letzte Abgleich von B, kommt trotzdem an
+dump = await (await fetch('http://localhost:8766/__control/dump')).json();
+const tpl = dump.find((r) => r.store === 'notes' && r.data.title === 'Hof');
+await ctl('late', { ago: 10000, row: { ...tpl, id: 'spaet1', data: { ...tpl.data, id: 'spaet1', title: 'Verspätet' }, updated_at: Date.now(), server_updated_at: undefined } });
+await sync(B.p);
+ok((await B.p.evaluate(() => window.__all('notes'))).some((n) => n.title === 'Verspätet' && !n.deleted), 'B erhält einen verspätet gespeicherten Eintrag');
+
 console.log('Fehler:', errs);
 await b.close();
