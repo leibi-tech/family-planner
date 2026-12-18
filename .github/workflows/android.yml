@@ -25,8 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       IS_MAIN: ${{ github.ref == 'refs/heads/main' }}
-      FP_KEY_PASSWORD: ${{ secrets.ANDROID_PASSWORT }}
-      FP_GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON }}
+    # Sicherheit (18.12.2026): Die Geheimnisse stehen nur bei den Schritten, die sie brauchen,
+    # damit npm install und andere fremde Programme sie nicht lesen können.
     steps:
       - uses: actions/checkout@v7
 
@@ -51,6 +51,8 @@ jobs:
       # Gibt es die Schlüsseldatei noch nicht, wird sie einmalig mit dem Passwort erzeugt und gespeichert.
       - name: Schlüssel
         if: env.IS_MAIN == 'true'
+        env:
+          FP_KEY_PASSWORD: ${{ secrets.ANDROID_PASSWORT }}
         run: |
           if [ -z "$FP_KEY_PASSWORD" ]; then
             echo "::error::Das Geheimnis ANDROID_PASSWORT fehlt (Settings → Secrets and variables → Actions). Siehe ANLEITUNG.md, Abschnitt AB."
@@ -71,6 +73,8 @@ jobs:
       # Push-Nachrichten (APK 1.7): Firebase-Angaben aus dem Geheimnis GOOGLE_SERVICES_JSON
       # (Inhalt der Datei google-services.json). Auf main Pflicht, auf Test-Branches ohne = ohne Push.
       - name: Firebase
+        env:
+          FP_GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if [ -n "$FP_GOOGLE_SERVICES" ]; then
             printf '%s' "$FP_GOOGLE_SERVICES" > android/app/google-services.json
@@ -88,6 +92,8 @@ jobs:
 
       - name: APK bauen
         working-directory: android
+        env:
+          FP_KEY_PASSWORD: ${{ secrets.ANDROID_PASSWORT }}
         run: ./gradlew --no-daemon assembleRelease
 
       - name: APK umbenennen
