@@ -3,6 +3,7 @@
 Stand: 10.12.2026 · Version 0.39.2 · APK 1.7 · Name «myFam.»
 
 ## Aktueller Stand
+- ⏳ **Sicherheit (18.12.2026, wöchentlicher Sicherheitscheck)**: Android-Bau auf GitHub gibt die Geheimnisse (Passwort der Schlüsseldatei, Firebase-Angaben) nur noch den Schritten, die sie brauchen. Keine neue App-Version, die App selbst ändert sich nicht. Tobias: Pull Request mergen (danach baut GitHub einmal eine neue APK, Installation nicht nötig).
 - ✅ **Schritt 1 – Grundgerüst + Familie**: App ist installierbar und läuft offline. Seite «Familie»: Personen mit Portionenfaktor erfassen, ändern und löschen. Startwerte: Tobias 1.0, Frau 0.8, Kind 1 0.4, Kind 2 0.4 (ab v0.29.0 ersetzt durch Willkommensfenster, E51).
 - ✅ **Schritt 2 – Menüs**: fertig, auf dem Handy getestet.
 - ✅ **Schritt 3 – Wochenplan**: fertig, auf dem Handy getestet.
