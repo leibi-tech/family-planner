@@ -304,11 +304,11 @@ function HouseholdSetup({ session }: { session: Session }) {
           <div className="box-section">
             <h3 className="sec">Oder: mit Einladungscode beitreten</h3>
             <label className="field">
-              <span>Code (6 Zeichen)</span>
+              <span>Code (12 Zeichen)</span>
               <input
                 className="code-input"
                 value={code}
-                maxLength={6}
+                maxLength={20}
                 autoCapitalize="characters"
                 onChange={(e) => {
                   setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
@@ -325,7 +325,7 @@ function HouseholdSetup({ session }: { session: Session }) {
             )}
             <button
               className={'btn btn-block ' + (confirmJoin ? 'btn-danger' : 'btn-primary')}
-              disabled={busy || code.length !== 6 || !joinName.trim()}
+              disabled={busy || code.length < 10 || !joinName.trim()}
               onClick={() =>
                 confirmJoin
                   ? run(async () => connectHousehold(await joinHousehold(code, joinName.trim()), 'replace'))
@@ -405,6 +405,9 @@ function Connected({ session, sync }: { session: Session; sync: SyncState }) {
   );
 }
 
+// Langen Code in 4er-Gruppen zeigen (besser lesbar); beim Eingeben werden Leerzeichen ignoriert
+const groupCode = (c: string) => c.replace(/(.{4})(?=.)/g, '$1 ');
+
 function InviteBox({ householdId }: { householdId: string }) {
   const [code, setCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -415,7 +418,7 @@ function InviteBox({ householdId }: { householdId: string }) {
   }, [householdId]);
 
   const share = async () => {
-    const text = `Komm zu uns in die App myFam.! App: https://leibi-tech.github.io/family-planner/ – Einladungscode: ${code} (zusammen mit deinem Vornamen eingeben)`;
+    const text = `Komm zu uns in die App myFam.! App: https://leibi-tech.github.io/family-planner/ – Einladungscode: ${code ? groupCode(code) : ''} (zusammen mit deinem Vornamen eingeben)`;
     try {
       if (navigator.share) await navigator.share({ text });
       else {
@@ -430,7 +433,7 @@ function InviteBox({ householdId }: { householdId: string }) {
   return (
     <div className="invite">
       <span className="muted">Einladungscode</span>
-      <b className="invite-code">{code ?? '······'}</b>
+      <b className="invite-code">{code ? groupCode(code) : '···· ···· ····'}</b>
       <button className="btn btn-block" disabled={!code} onClick={share}>
         {copied ? 'Kopiert ✓' : 'Code teilen'}
       </button>

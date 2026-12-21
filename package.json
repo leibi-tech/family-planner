@@ -1,8 +1,8 @@
 {
   "name": "family-planner",
   "private": true,
-  "version": "0.39.2",
-  "apkVersion": "1.7",
+  "version": "0.40.0",
+  "apkVersion": "2.0",
   "description": "Familien-Organisation: Familie, Menüs, Wochenplan, Einkaufsliste (PWA)",
   "type": "module",
   "scripts": {

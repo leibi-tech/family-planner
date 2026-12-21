@@ -30,5 +30,6 @@ kill $MOCK $WEB 2>/dev/null
 rm -rf docs-test
 echo "== google-function"; node tests/google-function.mjs | grep -E "^(OK|FAIL)" | sed "s/^OK   /  ok   /"; node tests/google-function.mjs > /dev/null || fail=1
 echo "== push-function"; node tests/push-function.mjs | grep -E "^(OK|FAIL)" | sed "s/^OK   /  ok   /"; node tests/push-function.mjs > /dev/null || fail=1
+echo "== rezept-import"; node tests/rezept-import.mjs | grep -E "^(OK|FAIL)" | sed "s/^OK   /  ok   /"; node tests/rezept-import.mjs > /dev/null || fail=1
 [ $fail = 0 ] && echo "ALLE TESTS OK" || echo "FEHLER GEFUNDEN"
 exit $fail

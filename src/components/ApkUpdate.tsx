@@ -38,14 +38,26 @@ export function ApkUpdateCard() {
   }, [installed]);
 
   if (!installed || !latest || latest.code <= installed.code || later === latest.code) return null;
+  // APK 2.0 (21.12.2026) ist mit einem neuen Schlüssel unterschrieben: Android lässt kein Update
+  // über eine 1.x-App zu, die alte App muss zuerst weg.
+  const major = (n: string) => parseInt(n, 10) || 1;
+  const reinstall = major(latest.name) > major(installed.name);
   return (
     <div className="dash-card apk-card" data-testid="apk-update">
       <div className="dash-head">
         <h3>📲 Neue Android-App bereit</h3>
       </div>
-      <p>
-        Version {latest.name}. Installiert ist {installed.name || installed.code}. Antippen lädt sie herunter, danach <b>Öffnen</b> → <b>Aktualisieren</b>. Deine Daten bleiben.
-      </p>
+      {reinstall ? (
+        <p>
+          Version {latest.name}. Installiert ist {installed.name || installed.code}. Diese Version muss <b>neu installiert</b> werden:
+          zuerst die alte App <b>deinstallieren</b> (Symbol lange drücken → App-Info → Deinstallieren), dann herunterladen und
+          installieren. Danach wieder anmelden, die Daten kommen aus der Cloud. Widgets neu hinzufügen.
+        </p>
+      ) : (
+        <p>
+          Version {latest.name}. Installiert ist {installed.name || installed.code}. Antippen lädt sie herunter, danach <b>Öffnen</b> → <b>Aktualisieren</b>. Deine Daten bleiben.
+        </p>
+      )}
       <div className="apk-actions">
         <a className="btn btn-primary" href={APK_URL}>
           Herunterladen

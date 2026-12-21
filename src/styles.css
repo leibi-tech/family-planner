@@ -291,9 +291,9 @@ button, input { font: inherit; color: inherit; }
 .box-section { padding: 12px; margin-bottom: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
 .box-section h3.sec { margin-top: 0; }
 .box-section .field input { background: var(--bg); }
-.code-input { font-size: 24px !important; letter-spacing: 0.3em; text-transform: uppercase; text-align: center; font-weight: 700; }
+.code-input { font-size: 20px !important; letter-spacing: 0.15em; text-transform: uppercase; text-align: center; font-weight: 700; }
 .invite { display: grid; gap: 8px; justify-items: center; padding: 14px; margin-bottom: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); text-align: center; }
-.invite-code { font-size: 34px; letter-spacing: 0.25em; font-variant-numeric: tabular-nums; }
+.invite-code { font-size: 24px; letter-spacing: 0.1em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pill-cloud { border: 0; cursor: pointer; font-size: 16px; padding: 4px 12px; background: var(--primary-soft); color: var(--primary); }
 .shop-more { font-size: 12.5px; font-weight: 700; color: #b26b00; }
 :root[data-theme="dark"] .shop-more { color: #f0b45a; }
