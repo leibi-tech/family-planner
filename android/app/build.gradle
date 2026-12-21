@@ -18,7 +18,7 @@ android {
         }
     }
     // Unterschrift: gleicher Schlüssel bei jeder Version, sonst lässt Android kein Update zu.
-    // Schlüsseldatei und Passwort kommen beim Bauen auf GitHub (Geheimnis ANDROID_PASSWORT).
+    // Schlüsseldatei und Passwort kommen beim Bauen auf GitHub (Geheimnisse ANDROID_SCHLUESSEL und ANDROID_SCHLUESSEL_PASSWORT, nie im Repository).
     def keyFile = System.getenv("FP_KEYSTORE")
     signingConfigs {
         release {

@@ -397,7 +397,7 @@ Die APK ist eine «Hülle» um die bekannte App. Sie lädt die App weiterhin von
 Android installiert Updates nur, wenn jede Version mit dem gleichen Schlüssel unterschrieben ist. Der Schlüssel wird mit deinem Passwort geschützt.
 1. Im Browser github.com öffnen → Repository **family-planner** → **Settings** (Zahnrad oben; im Handy-Browser evtl. «Desktop-Version» einschalten).
 2. Links **Secrets and variables** → **Actions** → grüner Knopf **New repository secret**.
-3. Name: `ANDROID_PASSWORT` (genau so). Secret: ein Passwort, das du dir ausdenkst, **mindestens 12 Zeichen**. Aufschreiben (z.B. im Passwort-Manager), Claude braucht es nicht.
+3. ~~Name: `ANDROID_PASSWORT`~~ **Ab APK 2.0 (21.12.2026) überholt, siehe AO.** Schlüssel und Passwort sind jetzt zwei Geheimnisse `ANDROID_SCHLUESSEL` und `ANDROID_SCHLUESSEL_PASSWORT`.
 4. **Add secret**.
 
 **Pull Request mergen**
@@ -681,3 +681,45 @@ Erstellt jemand anderes einen Termin, der dich betrifft (in myFam. oder über Cl
 - Nur neue Termine, keine Meldung bei Änderungen.
 
 **Update v0.39.1 – Termine der anderen** (Wunsch Tobias): Erstellt Tobias einen Termin für sich, bekommt Thadea «Neuer Termin: Tobias» (und umgekehrt), damit sie weiss, wer wann weg ist. Nicht bei Terminen nur für die Kinder. Abschaltbar unter Benachrichtigungen → «Termine der anderen». Dafür in Supabase die Funktionen **google-kalender** (`index-zum-kopieren.txt`) und **push** (`index.ts`) nochmals neu einfügen → Deploy, dann mergen.
+
+## AO) Sicherheit: neuer Android-Schlüssel, Einladungscode, Rezept-Import (Version 0.40.0 / APK 2.0, 21.12.2026)
+Befunde aus dem Sicherheitscheck vom 18.12.2026. Reihenfolge einhalten: **zuerst 1 und 2, dann mergen.**
+
+**1. Zwei Geheimnisse auf GitHub eintragen** (am PC einfacher)
+Die Werte hat Claude erzeugt und in zwei Dateien abgelegt (Pfade stehen in Claudes Antwort). Jeweils den **ganzen** Inhalt kopieren, ohne Leerzeichen davor oder danach.
+1. github.com → Repository **family-planner** → **Settings** → links **Secrets and variables** → **Actions**.
+2. **New repository secret** → Name `ANDROID_SCHLUESSEL` → Secret: ganzer Inhalt der Datei `ANDROID_SCHLUESSEL.txt` (eine lange Zeile, ca. 5700 Zeichen) → **Add secret**.
+3. **New repository secret** → Name `ANDROID_SCHLUESSEL_PASSWORT` → Secret: Inhalt der Datei `ANDROID_SCHLUESSEL_PASSWORT.txt` (40 Zeichen) → **Add secret**.
+4. Das Passwort zusätzlich im Passwort-Manager speichern (GitHub zeigt es später nicht mehr an). Die Schlüsseldatei `familyplanner.p12` (gleicher Ordner) sicher aufbewahren, z.B. im Passwort-Manager als Anhang. Ohne sie gehen später keine Updates über die App drüber.
+5. Das alte Geheimnis **ANDROID_PASSWORT** löschen (Papierkorb-Symbol daneben). Es wird nicht mehr gebraucht.
+
+**2. Datenbank in Supabase aktualisieren** (geht auch im Handy-Browser)
+1. supabase.com → Projekt → **SQL Editor** → **New query**.
+2. Den ganzen Inhalt von `supabase/update-0.40.sql` (auf GitHub, Kopieren-Knopf) einfügen → **Run**. Es muss «Success» kommen.
+3. Der Einladungscode ist jetzt 12 Zeichen lang. Wer schon Mitglied ist, merkt nichts.
+
+**3. Funktion rezept-import neu einfügen**
+1. supabase.com → Projekt → **Edge Functions** → **rezept-import** → **Code**.
+2. Den ganzen Inhalt von `supabase/functions/rezept-import/index-zum-kopieren.txt` einfügen, alles Bisherige ersetzen → **Deploy**.
+
+**4. Pull Request mergen** (wie immer). GitHub baut danach die neue Android-App 2.0 (ca. 5 Min., Actions → «Android-App bauen» → grüner Haken). Roter Kreis = Claude Bescheid geben (meist fehlt ein Geheimnis oder es hat ein Leerzeichen zu viel).
+
+**5. Android-App auf beiden Handys neu installieren** (Tobias und Thadea)
+Die neue App ist mit einem neuen Schlüssel unterschrieben. Android lässt sie nicht über die alte installieren.
+1. Internet an, die alte App einmal öffnen und kurz warten, damit alles abgeglichen ist.
+2. Altes myFam.-Symbol lange drücken → **App-Info** → **Deinstallieren**.
+3. https://github.com/leibi-tech/family-planner/releases/download/android/family-planner.apk öffnen → herunterladen → **Öffnen** → **Installieren** (evtl. «Trotzdem installieren», wie in AB).
+4. App öffnen, **neu anmelden** (gleiche E-Mail und Passwort). Die Daten kommen aus der Cloud.
+5. Danach neu einrichten: Benachrichtigungen erlauben (Einstellungen → Benachrichtigungen), Widgets wieder auf den Startbildschirm, Menüleiste und Hell/Dunkel falls angepasst. Google-Kalender bleibt verbunden.
+6. Unten bei Mehr: Version **0.40.0**, Android-App **2.0**.
+
+**6. Ausprobieren**
+- Familie → «Gemeinsam nutzen» (als Admin): Einladungscode hat 12 Zeichen (in 4er-Gruppen). «Neuen Code erzeugen» geht.
+- Bei Thadea (kein Admin) gibt es keinen Code zu sehen und zu ändern (wie bisher).
+- Ein Rezept über einen Link importieren (z.B. Fooby, Betty Bossi): geht wie bisher.
+- Testmeldung schicken (Einstellungen → Benachrichtigungen) auf beiden Handys.
+
+**Gut zu wissen**
+- Die alte Schlüsseldatei ist aus dem Repository entfernt, steht aber noch im alten Verlauf auf GitHub. Darum der ganz neue Schlüssel: der alte wird nicht mehr verwendet.
+- Die Werte der neuen Geheimnisse hat nur Claude in seiner Cloud-Sitzung gesehen (dort wird alles nach der Sitzung gelöscht), sie stehen nie im Chat und nie im Repository.
+

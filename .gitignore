@@ -4,3 +4,9 @@ node_modules
 Thumbs.db
 package-lock.json
 docs-test/
+
+# Android-Schlüssel nie ins Repository (Sicherheit 21.12.2026)
+*.p12
+*.jks
+*.keystore
+android/app/google-services.json

@@ -51,10 +51,10 @@ ok(calls[1]?.[0] === 'share' && calls[1][1] === calls[0][1], 'Teilen → Hülle 
 ok(await back() === true && await p.locator('.docs-view').count() === 0 && await p.locator('.docs-add').count() === 1, 'Dokument-Ansicht → Zurück → Liste');
 
 // v0.27 Hinweis «Neue Android-App bereit»: installiert Build 5, auf GitHub Build 7
-const mk = async (installed) => {
+const mk = async (installed, gh = '1.2 (Build 7)') => {
   const c = await b.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: 'block' });
   let asked = 0;
-  await c.route('https://api.github.com/**', (r) => { asked++; r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ body: 'Neueste Android-App: Version 1.2 (Build 7). Auf dem Handy …' }) }); });
+  await c.route('https://api.github.com/**', (r) => { asked++; r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ body: `Neueste Android-App: Version ${gh}. Auf dem Handy …` }) }); });
   await c.addInitScript({ content: `window.FPAndroid = { saveFile() {}, shareFile() {}${installed ? `, versionCode: () => ${installed}, versionName: () => '1.x (Build ${installed})'` : ''} };` });
   const q = await c.newPage(); q.on('pageerror', (e) => errs.push(String(e)));
   await q.goto('http://localhost:8765/docs-test/'); await q.waitForSelector('.tabbar'); await q.waitForTimeout(500);
@@ -75,6 +75,19 @@ const mk = async (installed) => {
 {
   const { c, q } = await mk(7);
   ok(await q.locator('[data-testid=apk-update]').count() === 0, 'Neueste APK installiert: kein Hinweis');
+  await c.close();
+}
+{
+  // v0.40: APK 2.0 mit neuem Schlüssel → Hinweis «deinstallieren, neu installieren»
+  const { c, q } = await mk(7, '2.0 (Build 9)');
+  const t = await q.locator('[data-testid=apk-update]').innerText();
+  ok(t.includes('2.0 (Build 9)') && t.includes('deinstallieren') && !t.includes('Deine Daten bleiben'), 'APK 2.0 auf GitHub: Hinweis neu installieren');
+  await c.close();
+}
+{
+  const { c, q } = await mk(7, '1.8 (Build 9)');
+  const t = await q.locator('[data-testid=apk-update]').innerText();
+  ok(t.includes('Deine Daten bleiben') && !t.includes('deinstallieren'), 'APK 1.8 auf GitHub: normales Update');
   await c.close();
 }
 {
